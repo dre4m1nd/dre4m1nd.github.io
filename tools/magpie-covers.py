@@ -86,6 +86,8 @@ LABELS = {
     'mysql-isolation-levels': 'MYSQL',
     'mcp-client': 'CLIENT',
     'agent-tool-idempotency': 'RETRY',
+    'mysql-index-invalidation': 'INDEX',
+    'mcp-reconnect': 'SESSION',
 }
 
 # ── 底部小标题（TEXTS 里的 key = PROMPTS 里的 key）──
@@ -129,6 +131,8 @@ TEXTS = {
     'mysql-isolation-levels':     '事务隔离',
     'mcp-client':     'MCP 客户端',
     'agent-tool-idempotency':     '工具幂等',
+    'mysql-index-invalidation':     '索引失效',
+    'mcp-reconnect':     'MCP 会话',
 }
 
 PROMPTS = {
@@ -170,6 +174,8 @@ PROMPTS = {
     'mysql-isolation-levels':    'flat vector illustration on a pure white background, a small wooden shop counter with an open paper ledger and a brass inkpot, two brass padlocks lying beside the ledger one closed and one open, the counter centered with a clear margin of white background around all four sides, nothing touching the frame edges, guarding the same record with different strengths concept, warm oak and brass tones, ' + STYLE,
     'mcp-client':    'flat vector illustration on a pure white background, a small vintage wooden telephone switchboard with two short cables plugged into its front panel and a brass earpiece hanging beside it, the switchboard centered with a clear margin of white background around all four sides, nothing touching the frame edges, the calling side of a conversation concept, warm oak and brass tones, ' + STYLE,
     'agent-tool-idempotency':    'flat vector illustration on a pure white background, a small brass cash register on a shop counter with a long paper receipt curling out of its side and a second identical receipt lying beside it, the register centered with a clear margin of white background around all four sides, nothing touching the frame edges, the same charge printed twice concept, warm brass and cream paper tones, ' + STYLE,
+    'mysql-index-invalidation':    'flat vector illustration on a pure white background, a small wooden card catalog cabinet with two drawers pulled open, one index card sticking out at an angle while a brass magnifying glass rests on the open drawer, the cabinet centered with a clear margin of white background around all four sides, nothing touching the frame edges, looking up a record by its index concept, warm oak and brass tones, ' + STYLE,
+    'mcp-reconnect':    'flat vector illustration on a pure white background, two small brass speaking tubes hanging on a wooden wall bracket, one tube off its hook and lying on a small shelf below, a coil of cord between them, the bracket centered with a clear margin of white background around all four sides, nothing touching the frame edges, reconnecting a broken line concept, warm oak and brass tones, ' + STYLE,
 }
 
 CAPTION_FONT = 'C:/Windows/Fonts/msyhbd.ttc'
