@@ -9,6 +9,7 @@ _multiconfig.yml
 obsidian
 .tmp-check/
 .tmp-img/
+.cover-preview/
 __pycache__/
 *.pyc
 

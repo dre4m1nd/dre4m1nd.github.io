@@ -4,8 +4,9 @@
 # 只负责「没有官方 logo 可用」的文章（算法、AI 笔记、项目拆解、默认封面）；
 # 框架/工具类文章的封面走 tools/make-covers.py（白底 + 官方 logo，沿用品牌色）。
 #
-# 配色硬约束：整体暖色自然系（木棕、奶油、米白、灰绿、陶土），严禁蓝紫主调或冷青色。
-# doubao 会默认蓝紫洗，所以配色要求写两遍：STYLE 里锁一次，每条 prompt 再点名一次。
+# 配色/画风：5 维模板（type=conceptual, palette∈PALETTES, rendering=flat-vector, text=none, mood=balanced），
+# 色值集中在 PALETTES，按 slug 选（PALETTE_BY_SLUG），单篇 prompt 不点名颜色。
+# 构图：图标链（2~3 枚简笔图标 + 一条连线 + 在途圆点），居中偏左，四周留白 40~60%。
 # 生成后压到 900x675（4:3）quality 85。
 # 落盘目录：文章封面 source/img/<年>/<月>/，站点级图片 source/img/common/
 # （按「哪篇文章引用了这张封面」自动定位，见 tools/imgpaths.py；文章还没写
@@ -31,18 +32,59 @@ from magpie_mcp import MagpieImage, DEFAULT_MODEL
 
 OUT_W, OUT_H = 900, 675
 QUALITY = 85
-# 风格模板：暖色自然系 + 扁平矢量，整幅完整入画。
-# 文字由脚本在本地合成（不交给模型画）——本地叠字字形一定正确，不会错字。
-STYLE = ('warm natural lifelike colors, earthy palette of wood brown, cream, beige, sage green, '
-         'terracotta and soft warm whites, a soft cohesive palette, '
-         'clean bright light background, the illustration set on a plain light background '
-         'with a clear band of background color around the subject on all four sides, '
-         'minimal flat vector illustration, concrete recognizable objects in a clear real-world scene '
-         '(a machine, a device, a tool, physical props), never abstract node graphs, arrows, or color-block patterns, '
-         'clear wide composition, the subject centered and prominent with a balanced margin, '
-         'entire composition fully visible inside the frame, centered, nothing cropped, '
-         'no full-image blue or purple wash, no cold cyan tones, no neon colors, no muddy gray, '
-         'no 3d render, no photorealistic, no text, no letters, no watermark, no signature')
+# 提示词体系融合 jimliu/baoyu-skills@baoyu-cover-image（5 维：type / palette / rendering / text / mood）。
+# 取 conceptual + flat-vector + text none + balanced——其 compatibility.md 里这三项与 rendering 组合全是 ✓✓。
+# 三套调色板取自其 palettes/，共同点：浅底，保证本地深色叠字永远可读（深底配色不纳入）。
+PALETTES = {
+    'cool': {'bg': '#F8F9FA', 'primary': '#2563EB', 'secondary': '#1E3A5F',
+             'tertiary': '#06B6D4', 'accent': '#F59E0B', 'light': '#BFDBFE'},
+    'vivid': {'bg': '#EFF6FF', 'primary': '#3B82F6', 'secondary': '#EF4444',
+              'tertiary': '#22C55E', 'accent': '#FB923C', 'light': '#FACC15'},
+    'mono': {'bg': '#FAFAFA', 'primary': '#1F1F1F', 'secondary': '#374151',
+             'tertiary': '#000000', 'accent': '#425AEF', 'light': '#9CA3AF'},
+}
+DEFAULT_PALETTE = 'cool'
+
+# 按文章主题分组选色，避免 40 张全同一种蓝；新增文章不列这里就走 cool
+PALETTE_BY_SLUG = {
+    'agents-going-async': 'vivid',
+    'super-agent-designs': 'vivid',
+    'design-patterns-creational': 'vivid',
+    'design-patterns-behavioral': 'vivid',
+    'claude-docs-chaos-loop': 'vivid',
+    'agent-tool-idempotency': 'vivid',
+    'agent-memory-components': 'vivid',
+    'agent-state-machines': 'vivid',
+    'cover-binary': 'mono',
+    'cover-kmp': 'mono',
+    'cover-quicksort': 'mono',
+    'cover-cipherlens': 'mono',
+    'cover-code-review': 'mono',
+    'mysql-isolation-levels': 'mono',
+    'mysql-index-invalidation': 'mono',
+    'git-rebase-vs-merge': 'mono',
+    'ai-critical-thinking': 'mono',
+}
+
+STYLE_TMPL = ('flat vector conceptual cover illustration, 4:3, clean light background %(bg)s, '
+              'generous clean whitespace around the subject, '
+              'one dominant focal icon with one or two supporting icons, '
+              'the icons arranged in one clear chain joined by a clean line '
+              'with a small accent dot travelling along it, '
+              'centered or slightly left in the frame, '
+              'main shapes in %(primary)s, %(secondary)s and %(tertiary)s, '
+              'the travelling dot and small accents in %(accent)s, pale supporting shapes in %(light)s, '
+              'a few thin light blueprint grid lines in two opposite corners, '
+              'every line and shape ends inside the frame, nothing runs off the edge, '
+              'uniform stroke weight, closed shapes with rounded line endings, solid flat fills, '
+              'no gradients, no shadows, no texture, no perspective, no 3d render, no isometric view, '
+              'no realistic humans, no photographic detail, no neon glow, no glowing wireframe, no rockets, '
+              'no text, no letters, no numbers, no hex codes, no labels, no watermark, no signature')
+
+
+def style_for(slug):
+    """按 slug 取调色板，拼出该篇的完整风格串"""
+    return STYLE_TMPL % PALETTES[PALETTE_BY_SLUG.get(slug, DEFAULT_PALETTE)]
 
 # ── 图内短标签（可选；本地渲染，英文/中文都不会错字）──
 # 只放 1 条、尽量短（英文单词或 2~4 个汉字），位置在左上角，和 logo 封面的分类 chip 呼应。
@@ -135,48 +177,51 @@ TEXTS = {
     'mcp-reconnect':     'MCP 会话',
 }
 
-PROMPTS = {
-    'pi-agent-loop':    'minimal composition, a small golden gear with a smooth flywheel driving a tiny chain, an engine in motion concept, warm wood tones and cream background, ' + STYLE,
-    'pi-model-layer':    'minimal composition, a translator figure at a small desk working on one document, multi-format translation concept, warm wood tones and cream background, ' + STYLE,
-    'pi-tool-pipeline':    'flat vector illustration of a neat workbench with a simple robotic arm holding a wrench above a small workpiece, a few hand tools (screwdriver, wrench, pliers) neatly arranged beside it, tool use concept, warm wood workbench tones, ' + STYLE,
-    'pi-message-system':    'flat vector illustration of a single open envelope floating in the center of a plain background, slightly open to reveal a richly detailed inner document with colorful stamps and handwritten notes, a single centered subject with generous empty space around all edges, warm cream paper tones, ' + STYLE,
-    'pi-context-engineering':    'minimal composition, a paper funnel pressing a stack of loose documents down into one small neat summary card, context compression concept, warm cream paper tones, ' + STYLE,
-    'pi-session-tree':    'minimal composition, a single bare stylized tree with symmetrically branching wooden branches and small round warm-colored fruits (amber, terracotta, olive) hanging at each branch tip, growth and branching concept, on a pure white background, bright white, ' + STYLE,
-    'pi-extension-events':    'minimal composition, a small vintage wooden radio with a few hanging amber light bulbs connected by thin wires, signal and connection concept, warm amber glow, on a pure white background, bright white, ' + STYLE,
-    'pi-tui-rendering':    'minimal composition, a small old-style desktop computer with a green-screen display showing neat monochrome text lines on it, warm beige retro computer tones, ' + STYLE,
-    'pi-policy-gate':    'minimal composition, a sturdy small wooden gate with a brass padlock and a stack of stamped paper passes on a side table, access control and audit concept, warm brass and wood tones, on a pure white background, bright white, ' + STYLE,
-    'spring-filter-interceptor':    'minimal composition, a small wooden sieve with a mesh screen beside a small wooden turnstile gate, filtering and gating concept, warm wood and brass tones, on a pure white background, bright white, ' + STYLE,
-    'json-family-protocols':    'minimal composition, a wooden shelf with five small differently shaped glass jars, each jar holding a different kind of warm-colored small items (paper slips, wooden beads, brass gears, rubber stamps), sorting and comparing concept, on a pure white background, bright white, ' + STYLE,
-    'agent-state-machines':    'minimal composition, a small mechanical relay control panel with a few levers and warm indicator lights, deterministic control concept, on a pure white background, bright white, ' + STYLE,
-    'ai-critical-thinking':    'minimal composition, a person sitting at a small desk reading an open book under a warm desk lamp, deep thinking concept, warm wood desk tones, on a pure white background, bright white, ' + STYLE,
-    'cover-code-review':    'minimal composition, a paper checklist with a magnifying glass and a red rubber stamp resting on it, review concept, warm cream paper tones, on a pure white background, bright white, ' + STYLE,
-    'super-agent-designs':    'minimal composition, a small self-driving rover with sensors on a little track, autonomous system concept, warm metal and wood tones, on a pure white background, bright white, ' + STYLE,
-    'agents-going-async':    'minimal composition, a small control desk with one big screen and one small worker device side by side connected by a cable, coordination concept, warm wood desk tones, on a pure white background, bright white, ' + STYLE,
-    'design-patterns-creational':    'minimal composition, a small factory machine with a conveyor belt carrying small products off the end, creation concept, warm metal and wood tones, on a pure white background, bright white, ' + STYLE,
-    'agent-memory-components':    'minimal composition, a small cute robot at a small desk sorting a stack of memory cards into a wooden filing cabinet, agent memory organizing concept, warm wood cabinet tones and warm metal robot tones, on a pure white background, bright white, ' + STYLE,
-    'design-patterns-behavioral':    'minimal composition, a row of small brown birds perched side by side on a short wooden branch, coordinated group concept, warm wood branch tones, on a pure white background, bright white, ' + STYLE,
-    'cover-binary':    'minimal composition, a small brass balance scale with two pans holding tiny weights, searching and comparing concept, warm brass and wood tones, on a pure white background, bright white, ' + STYLE,
-    'cover-cipherlens':    'minimal composition, a small brass padlock with a key and a wooden lockbox, security concept, warm brass and wood tones, on a pure white background, bright white, ' + STYLE,
-    'cover-kmp':    'minimal composition, a magnifying glass examining a long strip of paper with small pattern marks, pattern matching concept, warm cream paper tones, on a pure white background, bright white, ' + STYLE,
-    'cover-quicksort':    'minimal composition, a row of wooden blocks sorted by height from short to tall on a table, sorting concept, warm wood block tones, on a pure white background, bright white, ' + STYLE,
-    'claude-docs-chaos-loop':    'minimal composition, a small cute robot holding a mallet testing a row of small wooden server boxes, one box rattling, stress testing concept, warm beige and wood tones, on a pure white background, bright white, ' + STYLE,
-    'agent-session-concurrency':    'flat vector illustration of a narrow single-plank wooden footbridge over a small dry ditch, with one small wooden handcart waiting at each end facing the bridge, the two carts clearly too wide to pass each other, a few loose planks and a coil of rope on the ground beside it, single-file access concept, warm oak and terracotta tones, ' + STYLE,
-    'spring-transaction-propagation':    'flat vector illustration of a small wooden balance scale with two pans, one pan holding a stack of paper ledgers and a brass pen, the other pan holding a few brass coins, the scale resting on a plain surface, commitment concept, warm wood and brass tones, ' + STYLE,
-    'mcp-transports':    'flat vector illustration of a short open wooden pipe with a folded paper document sliding in through one end and sliding out the opposite end, a small brass toggle beside the pipe, two-way message exchange concept, warm wood and brass tones, ' + STYLE,
-    'mcp-server':    'flat vector illustration on a pure white background, a three-tier wooden tool rack resting on a pale wooden workbench, the rack centered and taking up the middle of the frame, a clear margin of white background around all four sides, nothing touching the frame edges, a hammer resting on the top shelf, a coiled measuring tape on the middle shelf, a small neat stack of paper sticky notes on the bottom shelf, three kinds of capability neatly organized concept, warm wood and paper tones, ' + STYLE,
-    'virtual-threads':    'flat vector illustration on a pure white background, a wooden dock centered with many small wooden rowboats tied side by side along it in a neat row, and only two larger wooden boats moored further out beyond the dock, a clear margin of white background around all four sides, nothing touching the frame edges, crowded dock with plenty of room concept, warm wood and cream tones, ' + STYLE,
-    'multi-agent-worktree':    'flat vector illustration on a pure white background, two small wooden workbenches placed side by side, each with its own vise and hand tools, an open toolbox sitting between them, the benches centered with a clear margin of white background around all four sides, nothing touching the frame edges, separate workspaces sharing supplies concept, warm oak and brass tones, ' + STYLE,
-    'spring-aop-proxy':    'flat vector illustration on a pure white background, a small wooden hand puppet wearing a simple blue apron standing on a plain wooden stool in front of an empty chair, the puppet centered and taking up the middle of the frame, a clear margin of white background around all four sides, nothing touching the frame edges, a stand-in speaking for someone else concept, warm wood and cloth tones, ' + STYLE,
-    'jvm-gc-g1-zgc':    'flat vector illustration on a pure white background, a small straw broom sweeping crumpled paper scraps across a pale wooden floor toward a low metal dustpan, the broom and dustpan centered with a clear margin of white background around all four sides, nothing touching the frame edges, clearing away scraps with different effort levels concept, warm straw and wood tones, ' + STYLE,
-    'java-locks':    'flat vector illustration on a pure white background, four small wooden doors set in a row along the same wall, each door fitted with a different brass latch and handle, the row of doors centered with a clear margin of white background around all four sides, nothing touching the frame edges, four different gates to the same room concept, warm oak and brass tones, ' + STYLE,
-    'node-event-loop':    'flat vector illustration on a pure white background, a small wooden spinning wheel with cream thread wound around its rim, standing on a plain surface, the spinning wheel centered with a clear margin of white background around all four sides, nothing touching the frame edges, one continuous loop of turns concept, warm wood and cream tones, ' + STYLE,
-    'git-rebase-vs-merge':    'flat vector illustration on a pure white background, a small wooden card holder with a neat row of blank index cards, a hand sliding one fresh card into the middle of the row, the holder centered with a clear margin of white background around all four sides, nothing touching the frame edges, rearranging a stack into a clean order concept, warm paper and oak tones, ' + STYLE,
-    'mysql-isolation-levels':    'flat vector illustration on a pure white background, a small wooden shop counter with an open paper ledger and a brass inkpot, two brass padlocks lying beside the ledger one closed and one open, the counter centered with a clear margin of white background around all four sides, nothing touching the frame edges, guarding the same record with different strengths concept, warm oak and brass tones, ' + STYLE,
-    'mcp-client':    'flat vector illustration on a pure white background, a small vintage wooden telephone switchboard with two short cables plugged into its front panel and a brass earpiece hanging beside it, the switchboard centered with a clear margin of white background around all four sides, nothing touching the frame edges, the calling side of a conversation concept, warm oak and brass tones, ' + STYLE,
-    'agent-tool-idempotency':    'flat vector illustration on a pure white background, a small brass cash register on a shop counter with a long paper receipt curling out of its side and a second identical receipt lying beside it, the register centered with a clear margin of white background around all four sides, nothing touching the frame edges, the same charge printed twice concept, warm brass and cream paper tones, ' + STYLE,
-    'mysql-index-invalidation':    'flat vector illustration on a pure white background, a small wooden card catalog cabinet with two drawers pulled open, one index card sticking out at an angle while a brass magnifying glass rests on the open drawer, the cabinet centered with a clear margin of white background around all four sides, nothing touching the frame edges, looking up a record by its index concept, warm oak and brass tones, ' + STYLE,
-    'mcp-reconnect':    'flat vector illustration on a pure white background, two small brass speaking tubes hanging on a wooden wall bracket, one tube off its hook and lying on a small shelf below, a coil of cord between them, the bracket centered with a clear margin of white background around all four sides, nothing touching the frame edges, reconnecting a broken line concept, warm oak and brass tones, ' + STYLE,
+# 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
+SCENES = {
+    'pi-agent-loop':    'a gear, a circular arrow and a second gear in a chain that comes back to the first gear, one accent dot travelling around the loop, agent loop concept, ',
+    'pi-model-layer':    'a code window and two differently shaped document cards above it, all feeding into one single card below, model abstraction concept, ',
+    'pi-tool-pipeline':    'a code window, a wrench and a checklist card in a left-to-right chain, joined by one clean line with a small accent dot travelling along it, tool call pipeline concept, ',
+    'pi-message-system':    'two speech bubble icons facing each other, three small dots travelling along a line between them, message passing concept, ',
+    'pi-context-engineering':    'five document cards stacked at the top and a funnel shape below them narrowing into one small summary card, context compression concept, ',
+    'pi-session-tree':    'a single vertical line branching into three lines, each ending in a small card, dots dropping below the branch points, session branching concept, ',
+    'pi-extension-events':    'one radio icon on the left, three concentric arc lines reaching a row of three small cards on the right, event broadcast concept, ',
+    'pi-tui-rendering':    'a keyboard icon, a monitor icon and three aligned text bars in one chain, render pipeline concept, ',
+    'pi-policy-gate':    'three document cards queued before a padlock icon and one card passing through it onto a checkmark card, policy gate concept, ',
+    'spring-filter-interceptor':    'a funnel with a mesh screen, small dots passing through it while two square cards bounce aside, filtering and interception concept, ',
+    'json-family-protocols':    'five differently outlined cards stacked above one bracket shape, all merging into a single card below, protocol family concept, ',
+    'agent-state-machines':    'three circles in a row on one line, a small dot between the first two and one lever icon tilting, state machine concept, ',
+    'ai-critical-thinking':    'an open book icon, three question marks above it and one checkmark card below, judgement concept, ',
+    'cover-code-review':    'a checklist card, a magnifier over one line and an accent stamp mark in one chain, review concept, ',
+    'super-agent-designs':    'a gear, a compass arrow and a small rover shape in one chain, a dotted path curving between them, autonomous agent concept, ',
+    'agents-going-async':    'a large screen icon and a small chip icon side by side, two parallel arrows between them pointing opposite ways, async coordination concept, ',
+    'design-patterns-creational':    'three small parts feeding into one gear-driven press shape, one finished part coming out, creation pattern concept, ',
+    'agent-memory-components':    'a chip icon, a stack of three cards and a filing drawer shape, one line linking them with a dot travelling back, memory read and write concept, ',
+    'design-patterns-behavioral':    'three checkmark cards in a row linked by one line, a small dot stepping from card to card, behavioural pattern concept, ',
+    'cover-binary':    'a horizontal bar split into six segments, a magnifier over the middle segment and one segment lifted out, binary search concept, ',
+    'cover-cipherlens':    'a plain card, a key icon and a scrambled dot card in one chain, encryption concept, ',
+    'cover-kmp':    'a long bar of small segments under a magnifier, two matching segments highlighted with a line between them, pattern matching concept, ',
+    'cover-quicksort':    'six short bars of different heights, one highlighted middle bar and two sorted groups either side, quicksort concept, ',
+    'claude-docs-chaos-loop':    'a checklist card hit by a lightning shape, one cracked card and a loop arrow returning to the same checklist, stress test loop concept, ',
+    'agent-session-concurrency':    'two arrows arriving at one narrow gate from opposite sides, one arrow passing and one waiting, single-file access concept, ',
+    'spring-transaction-propagation':    'a balance scale icon, three cards on one pan and one coin dot on the other, commitment concept, ',
+    'mcp-transports':    'a tube shape with one card entering at the left and the same card leaving at the right, one arrow bending back, transport concept, ',
+    'mcp-server':    'a server rack shape with three tool icons on its shelves and one arrow pointing out to an open bracket, capability exposure concept, ',
+    'virtual-threads':    'many small circles packed behind one narrow gate with two circles crossing it, few carriers many tasks concept, ',
+    'multi-agent-worktree':    'two folder shapes side by side with one shared toolbox icon between them and two arrows crossing, separate workspaces sharing supplies concept, ',
+    'spring-aop-proxy':    'a card, a mask shape in front of it and the same card coming out changed, proxy concept, ',
+    'jvm-gc-g1-zgc':    'scattered small squares swept by a broom icon into one large bin and a second small bin, garbage collection concept, ',
+    'java-locks':    'four padlock icons on one line with three dots waiting before them and one gap open, lock contention concept, ',
+    'node-event-loop':    'a large circle with a dot on its rim, one arrow leaving into a spool and one arrow returning, event loop concept, ',
+    'git-rebase-vs-merge':    'two rows of three cards each, one card lifted from the middle of the first row into the second and a branch line rejoining, history rewriting concept, ',
+    'mysql-isolation-levels':    'a database cylinder icon with two padlocks beside it, one open and one closed, and two dots reaching toward it, isolation levels concept, ',
+    'mcp-client':    'a switchboard panel icon with one cable running out to a small circle and one cable running back, client side concept, ',
+    'agent-tool-idempotency':    'one card entering a gate twice while exactly one checkmark card comes out, idempotency concept, ',
+    'mysql-index-invalidation':    'a neat row of five small outlined index cards with thin dark outlines and pale fills, one card pulled out and lying slightly below the row, one accent dot on a short line, stale index concept, ',
+    'mcp-reconnect':    'two matching plug icons facing each other at the same height, a short broken dashed line between them ending in one accent dot, reconnect concept, ',
 }
+
+PROMPTS = {slug: scene + style_for(slug) for slug, scene in SCENES.items()}
 
 CAPTION_FONT = 'C:/Windows/Fonts/msyhbd.ttc'
 CAPTION_INK = (31, 45, 61)      # #1F2D3D
@@ -207,7 +252,7 @@ def draw_label(im, text):
     x0, y0 = int(56 * scale), int(38 * scale)
     draw.rounded_rectangle(
         [x0, y0, x0 + tw + pad_x * 2, y0 + th + pad_y * 2],
-        radius=int(5 * scale), outline=(205, 214, 250), width=max(1, int(scale)))
+        radius=int(5 * scale), fill=(255, 255, 255), outline=(205, 214, 250), width=max(1, int(scale)))
     draw.text((x0 + pad_x - box[0], y0 + pad_y - box[1]), text, font=font, fill=(66, 90, 239))
     return im
 
@@ -216,7 +261,7 @@ def postprocess(raw_path, out_path, text, label):
     """下载 → 中心裁成 4:3 → 压到 900x675 → 叠小标题 → 落盘，
     返回 (尺寸, KB, 平均亮度, 内容留白比例)"""
     im = Image.open(raw_path).convert('RGB')
-    # 部分模型只出方形图：中心裁成 4:3（prompt 已要求居中+宽留白，裁剪安全）
+    # 部分模型只出方形图：中心裁成 4:3（prompt 已要求关键内容留在 4:3 安全区，裁剪安全）
     w, h = im.size
     if w / h > OUT_W / OUT_H:
         new_w = round(h * OUT_W / OUT_H)
@@ -270,8 +315,8 @@ def main():
                 warn = []
                 if mean < 150:
                     warn.append('底色偏暗(亮度%.0f)' % mean)
-                if margin < 0.03:
-                    warn.append('构图贴边?(留白%.1f%%，暖色台面会顶满外接框，需目测确认)' % (margin * 100))
+                if margin > 0.35:
+                    warn.append('主体偏小(留白%.0f%%)' % (margin * 100))
                 print('OK   %-30s %s %3dKB 亮度%.0f 留白%.0f%%%s%s%s' % (
                     dest.replace('\\', '/'), size, kb, mean, margin * 100,
                     ('  [注意] ' + '、'.join(warn) + '，改 prompt 重跑该张') if warn else '',
