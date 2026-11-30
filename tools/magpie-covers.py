@@ -212,6 +212,7 @@ SCENES = {
     'design-patterns-creational':    'three small parts feeding into one gear-driven press shape, one finished part coming out, creation pattern concept, ',
     'agent-memory-components':    'a chip icon, a stack of three cards and a filing drawer shape, one line linking them with a dot travelling back, memory read and write concept, ',
     'design-patterns-behavioral':    'three checkmark cards in a row linked by one line, a small dot stepping from card to card, behavioural pattern concept, ',
+    'design-patterns-structural':    'a plug shape and a socket shape joined by an adapter block in the middle, one cable passing straight through unchanged, structural pattern concept, ',
     'cover-binary':    'a horizontal bar split into six segments, a magnifier over the middle segment and one segment lifted out, binary search concept, ',
     'cover-cipherlens':    'a plain card, a key icon and a scrambled dot card in one chain, encryption concept, ',
     'cover-kmp':    'a long bar of small segments under a magnifier, two matching segments highlighted with a line between them, pattern matching concept, ',
