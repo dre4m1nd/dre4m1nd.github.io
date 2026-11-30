@@ -47,6 +47,10 @@ DEFAULT_PALETTE = 'cool'
 
 # 按文章主题分组选色，避免 40 张全同一种蓝；新增文章不列这里就走 cool
 PALETTE_BY_SLUG = {
+    'java-structured-concurrency': 'mono',
+    'mcp-auth': 'cool',
+    'hikaricp-pool-exhaustion': 'cool',
+
     'agents-going-async': 'vivid',
     'super-agent-designs': 'vivid',
     'design-patterns-creational': 'vivid',
@@ -99,6 +103,9 @@ LABELS = {
     'pi-tui-rendering': 'RENDER',
     'pi-policy-gate': 'POLICY',
     'spring-filter-interceptor': 'FILTER',
+    'mcp-auth': 'AUTH',
+    'java-structured-concurrency': 'CONCUR',
+    'hikaricp-pool-exhaustion': 'POOL',
     'json-family-protocols': 'JSON',
     'agent-memory-components': 'MEMORY',
     'agent-state-machines': 'STATE',
@@ -175,10 +182,17 @@ TEXTS = {
     'agent-tool-idempotency':     '工具幂等',
     'mysql-index-invalidation':     '索引失效',
     'mcp-reconnect':     'MCP 会话',
+    'mcp-auth':     '授权链路',
+    'java-structured-concurrency':     '结构化并发',
+    'hikaricp-pool-exhaustion':     '连接池',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
 SCENES = {
+    'java-structured-concurrency':    'two parallel sets of gear shapes facing each other, a bolt of light travelling from the left set to the right set across a gap, one small bridge shape linking them, api migration concept, ',
+    'mcp-auth':    'a shield shape with a keyhole, a key sliding into it from the left, three small checkmarks stacked behind the shield and a broken lock shape falling away to the side, authorization chain concept, ',
+    'hikaricp-pool-exhaustion':    'a row of five identical water taps, four of them running into a funnel while the fifth stands dry with a small clock beside it, pool exhaustion concept, ',
+
     'pi-agent-loop':    'a gear, a circular arrow and a second gear in a chain that comes back to the first gear, one accent dot travelling around the loop, agent loop concept, ',
     'pi-model-layer':    'a code window and two differently shaped document cards above it, all feeding into one single card below, model abstraction concept, ',
     'pi-tool-pipeline':    'a code window, a wrench and a checklist card in a left-to-right chain, joined by one clean line with a small accent dot travelling along it, tool call pipeline concept, ',
