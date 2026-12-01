@@ -50,6 +50,7 @@ PALETTE_BY_SLUG = {
     'java-structured-concurrency': 'mono',
     'mcp-auth': 'cool',
     'mcp-push-notifications': 'cool',
+    'rabbitmq-intro': 'cool',
     'hikaricp-pool-exhaustion': 'cool',
 
     'agents-going-async': 'vivid',
@@ -106,6 +107,7 @@ LABELS = {
     'spring-filter-interceptor': 'FILTER',
     'mcp-auth': 'AUTH',
     'mcp-push-notifications': 'PUSH',
+    'rabbitmq-intro': 'QUEUE',
     'java-structured-concurrency': 'CONCUR',
     'hikaricp-pool-exhaustion': 'POOL',
     'json-family-protocols': 'JSON',
@@ -186,6 +188,7 @@ TEXTS = {
     'mcp-reconnect':     'MCP 会话',
     'mcp-auth':     '授权链路',
     'mcp-push-notifications':     '服务端推送',
+    'rabbitmq-intro':     '消息队列',
     'java-structured-concurrency':     '结构化并发',
     'hikaricp-pool-exhaustion':     '连接池',
 }
@@ -195,6 +198,7 @@ SCENES = {
     'java-structured-concurrency':    'two parallel sets of gear shapes facing each other, a bolt of light travelling from the left set to the right set across a gap, one small bridge shape linking them, api migration concept, ',
     'mcp-auth':    'a shield shape with a keyhole, a key sliding into it from the left, three small checkmarks stacked behind the shield and a broken lock shape falling away to the side, authorization chain concept, ',
     'mcp-push-notifications':    'a megaphone icon on the left broadcasting three curved signal arcs toward three small square receivers on the right, one receiver lit up and two dim, server push concept, ',
+    'rabbitmq-intro':    'a mailbox icon on the left feeding a small sorting gate in the middle, three mailbox trays on the right each receiving a different shape, message routing concept, ',
     'hikaricp-pool-exhaustion':    'a row of five identical water taps, four of them running into a funnel while the fifth stands dry with a small clock beside it, pool exhaustion concept, ',
 
     'pi-agent-loop':    'a gear, a circular arrow and a second gear in a chain that comes back to the first gear, one accent dot travelling around the loop, agent loop concept, ',
