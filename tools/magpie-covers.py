@@ -30,7 +30,11 @@ from PIL import Image, ImageDraw, ImageFont
 from imgpaths import cover_dir
 from magpie_mcp import MagpieImage, DEFAULT_MODEL
 
-OUT_W, OUT_H = 900, 675
+# 封面尺寸：按文章页 header 的实际显示比例定，不是随便的 4:3。
+# 实测（1280~1920 视口）：header 宽度撑满、高度固定 500px，
+# 可见区域比例在 2.54 ~ 3.82 之间；4:3 的图会被 object-fit:cover 裁掉上下约一半。
+# 取 21:9（2.33）折中：既接近桌面端实际比例，移动端（竖屏）也不至于裁掉太多。
+OUT_W, OUT_H = 1470, 630   # 21:9
 QUALITY = 85
 # 提示词体系融合 jimliu/baoyu-skills@baoyu-cover-image（5 维：type / palette / rendering / text / mood）。
 # 取 conceptual + flat-vector + text none + balanced——其 compatibility.md 里这三项与 rendering 组合全是 ✓✓。
@@ -72,12 +76,16 @@ PALETTE_BY_SLUG = {
     'ai-critical-thinking': 'mono',
 }
 
-STYLE_TMPL = ('flat vector conceptual cover illustration, 4:3, clean light background %(bg)s, '
+# 21:9 横构图：文章页 header 是超宽条，竖构图裁成 21:9 会只剩中间一条。
+# 所以 prompt 里要同时锁「21:9 wide banner」和「图标横向排开」，不能只靠后处理裁切。
+STYLE_TMPL = ('flat vector conceptual cover illustration, wide 21:9 horizontal banner, '
+              'clean light background %(bg)s, '
               'generous clean whitespace around the subject, '
               'one dominant focal icon with one or two supporting icons, '
-              'the icons arranged in one clear chain joined by a clean line '
-              'with a small accent dot travelling along it, '
-              'centered or slightly left in the frame, '
+              'the icons laid out in a single horizontal row from left to right, '
+              'joined by one clean horizontal line with a small accent dot travelling along it, '
+              'the whole composition wide and low, nothing stacked vertically, '
+              'centered horizontally in the frame, '
               'main shapes in %(primary)s, %(secondary)s and %(tertiary)s, '
               'the travelling dot and small accents in %(accent)s, pale supporting shapes in %(light)s, '
               'a few thin light blueprint grid lines in two opposite corners, '
@@ -249,8 +257,8 @@ SCENES = {
     'mysql-index-invalidation':    'a neat row of five small outlined index cards with thin dark outlines and pale fills, one card pulled out and lying slightly below the row, one accent dot on a short line, stale index concept, ',
     'mcp-reconnect':    'two matching plug icons facing each other at the same height, a short broken dashed line between them ending in one accent dot, reconnect concept, ',
     'redis-cache-pitfalls':    'a tall filing cabinet icon on the left with three closed drawers, one small open tray icon on the right holding a single card, a thin line running between them and one accent dot sitting on the line, cache and database split concept, ',
-    'seckill-design':    'three funnel shapes stacked in a vertical chain from wide to narrow, small dots falling into the top funnel, exactly one dot emerging from the bottom, throttle and pipeline concept, ',
-    'k6-load-test':    'a stylized stopwatch icon with three small clock-like gauges stacked to its right, all sharing one horizontal gauge line, load measurement concept, ',
+    'seckill-design':    'three funnel shapes in a row from left to right, each narrower than the one before, small dots entering the left funnel and one dot emerging from the right, throttle and pipeline concept, ',
+    'k6-load-test':    'a stopwatch icon on the left and three small gauge dials in a row to its right, all sharing one horizontal gauge line, load measurement concept, ',
 }
 
 # 三个字典靠 key 对齐，插入新条目时极易漏配或覆盖（历史事故：覆盖掉已有条目）。
@@ -271,14 +279,24 @@ CAPTION_ACCENT = (66, 90, 239)  # #425AEF
 
 
 def draw_caption(im, text):
-    """底部居中叠一行小标题 + 上方一条短蓝线，和 logo 封面的版式呼应"""
-    font = ImageFont.truetype(CAPTION_FONT, max(26, im.width // 20))
+    """底部居中叠一行小标题 + 上方一条短蓝线，和 logo 封面的版式呼应
+
+    字体按「画布高度」定，不按宽度：21:9 的图宽度是 4:3 的 1.6 倍，
+    按宽度算字号会让标题在扁画布上过大、压住插画。
+    """
+    size = max(22, int(im.height * 0.085))
+    font = ImageFont.truetype(CAPTION_FONT, size)
     draw = ImageDraw.Draw(im)
     box = draw.textbbox((0, 0), text, font=font)
-    tw, th = box[2] - box[0], box[3] - box[1]
+    tw = box[2] - box[0]
     x = (im.width - tw) / 2 - box[0]
-    y = im.height - 12 - th - box[1]
-    draw.rectangle([(im.width - 44) / 2, y - 16, (im.width + 44) / 2, y - 13], fill=CAPTION_ACCENT)
+    # 用 box[3]（下缘）定位，不是 th（字高）。
+    # 文章页 header 底部有波浪装饰会盖住最下方约 6%，所以留 9% 内边距；
+    # 再往上一轮试过 14%，结果短线会撞到插画的管口，9% 是两者的折中。
+    bottom_pad = int(im.height * 0.09)
+    y = im.height - bottom_pad - box[3]
+    line_y = y + box[1] - int(im.height * 0.035)
+    draw.rectangle([(im.width - 44) / 2, line_y, (im.width + 44) / 2, line_y + 3], fill=CAPTION_ACCENT)
     draw.text((x, y), text, font=font, fill=CAPTION_INK)
     return im
 
@@ -300,10 +318,10 @@ def draw_label(im, text):
 
 
 def postprocess(raw_path, out_path, text, label):
-    """下载 → 中心裁成 4:3 → 压到 900x675 → 叠小标题 → 落盘，
+    """下载 → 中心裁成 OUT_W:OUT_H → 压到目标尺寸 → 叠小标题 → 落盘，
     返回 (尺寸, KB, 平均亮度, 内容留白比例)"""
     im = Image.open(raw_path).convert('RGB')
-    # 部分模型只出方形图：中心裁成 4:3（prompt 已要求关键内容留在 4:3 安全区，裁剪安全）
+    # 模型常出方形/4:3 图，这里按目标比例中心裁切（prompt 已要求关键内容居中）
     w, h = im.size
     if w / h > OUT_W / OUT_H:
         new_w = round(h * OUT_W / OUT_H)

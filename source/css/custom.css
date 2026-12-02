@@ -645,3 +645,101 @@ body,
 #article-container figure.highlight pre .regexp { color: #34D399; }
 #article-container figure.highlight pre .addition { color: #6EE7B7; }
 #article-container figure.highlight pre .deletion { color: #F87171; }
+
+/* ==========================================================================
+   文章页封面（#post-top-cover）
+   --------------------------------------------------------------------------
+   主题默认把封面当成「旋转 10° 的模糊装饰背景」：
+     width 70% / margin 0 -20% 0 auto / rotate(10deg) / blur(10px) brightness(60%)
+     / scale 随滚动从 1 变到 2（视差）
+   再被 height:31.25rem 的父容器 overflow:hidden 裁掉。
+
+   实测（1280~1920 视口）：可见区域比例 2.54 ~ 3.82，而封面图是 4:3(1.33)，
+   object-fit:cover 会把图放大 2 倍左右、上下各裁掉约一半 —— 这就是
+   「封面显示不全」的原因。
+
+   这里改成：header 固定 21:9、封面铺满、不旋转、不模糊、只压暗保证标题可读，
+   与 tools/magpie-covers.py 的生成比例（1470x630，21:9）对齐。
+   ========================================================================== */
+
+/* 桌面端：header 固定 21:9，最高不超过 68vh */
+@media (min-width: 769px) {
+  #page-header.post-bg {
+    height: auto !important;
+    aspect-ratio: 21 / 9 !important;
+    max-height: 68vh;
+  }
+}
+
+/* 移动端：保持 4:3（380x285）。
+   16:9 会让 header 只有 214px，标题直接压到封面外、和 meta 行重叠。
+   4:3 时左右裁掉约 43%，但标题和 meta 有足够高度放。
+   注意必须覆盖主题的 min-height:450px —— 否则 390px 宽的手机上
+   4:3 本该是 285px 高，被撑到 450px 变成 0.84 的竖条，左右裁掉 64%。 */
+@media (max-width: 768px) {
+  #page-header.post-bg {
+    height: auto !important;
+    /* 主题在移动端把 #post-info 绝对定位，285px 装不下标题+meta，
+       会被挤出 header 和正文重叠。340px 是「4:3 封面 + 标题两行 + meta 两行」的下限。 */
+    min-height: 340px !important;
+    aspect-ratio: 4 / 3 !important;
+  }
+}
+
+/* 封面层：铺满 header，取消旋转和模糊 */
+#page-header.post-bg #post-top-cover {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
+  filter: brightness(0.55) saturate(0.9) !important;
+  opacity: 1 !important;
+  overflow: hidden !important;
+}
+
+/* 图片本身：铺满容器，居中裁切 */
+#page-header.post-bg #post-top-cover #post-top-bg {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+
+/* 用渐变替代主题原来的 inset 阴影。
+   21:9 的封面插画占满整个 header，标题直接压在图中央，
+   所以中间也要压暗，不能只在上下两端加暗角。 */
+#page-header.post-bg #post-top-cover::after {
+  box-shadow: none !important;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.55) 0%,
+      rgba(0, 0, 0, 0.42) 35%,
+      rgba(0, 0, 0, 0.55) 65%,
+      rgba(0, 0, 0, 0.75) 100%
+    ),
+    radial-gradient(
+      ellipse 70% 80% at 22% 55%,
+      rgba(0, 0, 0, 0.45) 0%,
+      rgba(0, 0, 0, 0) 70%
+    ) !important;
+}
+
+/* 移动端：图里的底部小标题会和 HTML 的 meta 行撞在一起，
+   用 object-position 对齐顶部，把叠字裁到可视区之外。 */
+@media (max-width: 768px) {
+  #page-header.post-bg #post-top-cover {
+    position: absolute !important;
+    height: 100% !important;
+  }
+  /* 封面图底部烤进了「小标题」叠字，会压住 HTML 的 meta 行。
+     把 img 撑高 18%、底部溢出被 overflow:hidden 裁掉，等于只显示插图部分。 */
+  #page-header.post-bg #post-top-cover #post-top-bg {
+    object-position: center top !important;
+    height: 118% !important;
+  }
+}

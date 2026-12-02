@@ -25,8 +25,13 @@ from PIL import Image, ImageDraw, ImageFont
 from imgpaths import cover_dir
 
 
-W, H = 1280, 960          # 渲染尺寸（4:3），最后压到 OUT_W
-OUT_W = 900
+# 渲染尺寸。21:9 与文章页 header 的实际显示比例对齐（见 magpie-covers.py 里的说明），
+# 4:3 的封面会被 object-fit:cover 裁掉上下约一半。
+W, H = 1470, 630
+OUT_W = 1470
+# 画布从 4:3(1280x960) 换成 21:9(1470x630) 后高度少了 330px，
+# 所有纵向尺寸按 K 缩放，否则 logo/文字会挤在一起、整体偏下。
+K = H / 960.0
 QUALITY = 85
 
 BLUE = (66, 90, 239)      # 主题蓝 #425AEF
@@ -104,21 +109,21 @@ def render(item, out_path):
     logos = [load_logo(n, color if len(names) == 1 else (item.get('logo_color') or INK)) for n in names]
 
     if len(logos) == 1:
-        logos = [fit(logos[0], 560, 300)]
+        logos = [fit(logos[0], int(560 * K), int(300 * K))]
         gap_logo = 0
     else:                                           # 多 logo 横排（如框架横评）
-        logos = [fit(l, 190, 170) for l in logos]
+        logos = [fit(l, int(190 * K), int(170 * K)) for l in logos]
         gap_logo = 56
 
     name = item.get('name', '')
     sub = item.get('sub', '')
 
-    name_font = shrink_to(draw, name, FONT_LATIN_BOLD, 96, 900) if name else None
-    sub_font = shrink_to(draw, sub, FONT_CN_REG, 42, 940) if sub else None
+    name_font = shrink_to(draw, name, FONT_LATIN_BOLD, max(24, int(96 * K)), 900) if name else None
+    sub_font = shrink_to(draw, sub, FONT_CN_REG, max(16, int(42 * K)), 940) if sub else None
 
-    gap1 = 58 if name else 96
-    gap2 = 30 if sub else 0
-    gap3 = 60
+    gap1 = int((58 if name else 96) * K)
+    gap2 = int(30 * K) if sub else 0
+    gap3 = int(60 * K)
 
     nb = draw.textbbox((0, 0), name, font=name_font) if name else (0, 0, 0, 0)
     name_h = nb[3] - nb[1] if name else 0
