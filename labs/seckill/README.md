@@ -35,6 +35,9 @@ mvn -q exec:java -Dexec.mainClass=lab.DbBench
 
 # 削峰：入队耗时、消费吞吐、prefetch
 mvn -q exec:java -Dexec.mainClass=lab.MqBench
+
+# 用户限购：限购 1 张（set）与限购 2 张（hash 计数）
+mvn -q exec:java -Dexec.mainClass=lab.LimitBench
 ```
 
 ## 各个实验说明
@@ -44,6 +47,7 @@ mvn -q exec:java -Dexec.mainClass=lab.MqBench
 | `Bench` | 防超卖（GET+DECR / 无条件 DECR / Lua 原子）、用户累计限购、令牌桶突发与匀速、只限流会超卖、完整链路 |
 | `DbBench` | MySQL 五种扣减：丢失更新、超卖、条件更新、CAS 重试、悲观锁 |
 | `MqBench` | 入队 vs 消费的耗时差、单消费者吞吐、prefetch 1/10/100 的影响 |
+| `LimitBench` | 限购 1 张 vs 2 张、整单拒绝、累计判断、set 实现不了限购 2 张 |
 
 ## Lua 脚本
 
@@ -54,6 +58,8 @@ mvn -q exec:java -Dexec.mainClass=lab.MqBench
 | `token_bucket.lua` | 令牌桶：容量（突发）+ 速率（匀速），读补充扣写全在一个脚本里 |
 | `seckill.lua` | 扣减 + **累计**限购 + 防重复，返回 `{code, 剩余库存, 已买数量}` |
 | `decr_only.lua` | 对照用：只扣减不判断（注意它本身仍是原子的） |
+| `limit_1.lua` | 每人限购 1 张：用 set 判断「买过没有」，`want` 必须钉死为 1 |
+| `limit_2.lua` | 每人限购 2 张：用 hash 记「已买几张」，判断 `已买 + 本次 > 上限` |
 
 `seckill.lua` 的返回码：
 
@@ -67,6 +73,8 @@ mvn -q exec:java -Dexec.mainClass=lab.MqBench
 ## 设计要点
 
 **限购是累计的，不是只防重复。** `seckill.lua` 用 hash 记 `uid -> 已买数量`，判断 `已买 + 本次 > 上限`。只判断「是否买过」的话，限购 3 就实现不了。
+
+**限购 1 张和限购 2 张是两种数据结构。** 限 1 张只问「买过没有」，`SISMEMBER` 就够；限 2 张要问「买了几张」，必须用 hash 计数。`limit_1.lua` 里把 `want` 钉死为 1，因为 set 表达不了数量——允许一次买 5 张就等于没有限购。
 
 **限流不能替代原子扣减。** 令牌桶管速率，不管总量。`Bench` 的场景 3c 会打出「放行 200、库存 -100」的超卖结果。
 
