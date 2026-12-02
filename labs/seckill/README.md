@@ -67,7 +67,15 @@ mvn -q exec:java -Dexec.mainClass=lab.SeckillServer
 k6 run -e BASE=http://127.0.0.1:8099 -e SCENE=ping    load/stress.js  # HTTP 层基线
 k6 run -e BASE=http://127.0.0.1:8099 -e SCENE=seckill load/stress.js  # 完整业务链路
 k6 run -e BASE=http://127.0.0.1:8099 -e RATE=5000     load/multi.js   # 指定恒定 RPS
+
+# 防超卖验证：有限库存在高 QPS 下卖完，检查成功数是否恰好等于库存
+k6 run -e BASE=http://127.0.0.1:8099 -e RATE=1000 -e STOCK=1000 load/oversell.js
+# 重复用户场景（连点/脚本刷），验证限购与防超卖同时成立
+k6 run -e BASE=http://127.0.0.1:8099 -e RATE=1000 -e STOCK=100 -e USERS=200 load/dup.js
 ```
+
+`oversell.js` 用唯一 uid，压的是扣减层；`dup.js` 从固定用户池取 uid，压的是限购层。
+两个脚本跑完都要对一遍：**服务端 ok 数 = 库存消耗 = Redis 已购用户数**，任何一个不等就是漏了。
 
 两个脚本都用 `arrival-rate` 执行器——**开环**，按「每秒多少个请求」施压，与服务端响应速度无关。
 闭环压测（固定 VU 等响应）测出来的是「这 N 个线程能产生多少压力」，不是服务端上限。
