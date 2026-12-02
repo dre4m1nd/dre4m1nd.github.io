@@ -143,6 +143,7 @@ LABELS = {
     'redis-cache-pitfalls': 'CACHE',
     'mcp-reconnect': 'SESSION',
     'seckill-design': 'SECKILL',
+    'k6-load-test': 'K6',
 }
 
 # ── 底部小标题（TEXTS 里的 key = PROMPTS 里的 key）──
@@ -195,6 +196,7 @@ TEXTS = {
     'hikaricp-pool-exhaustion':     '连接池',
     'redis-cache-pitfalls':     '缓存四坑',
     'seckill-design':     '秒杀方案',
+    'k6-load-test':     'k6 压测',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
@@ -248,6 +250,7 @@ SCENES = {
     'mcp-reconnect':    'two matching plug icons facing each other at the same height, a short broken dashed line between them ending in one accent dot, reconnect concept, ',
     'redis-cache-pitfalls':    'a tall filing cabinet icon on the left with three closed drawers, one small open tray icon on the right holding a single card, a thin line running between them and one accent dot sitting on the line, cache and database split concept, ',
     'seckill-design':    'three funnel shapes stacked in a vertical chain from wide to narrow, small dots falling into the top funnel, exactly one dot emerging from the bottom, throttle and pipeline concept, ',
+    'k6-load-test':    'a stylized stopwatch icon with three small clock-like gauges stacked to its right, all sharing one horizontal gauge line, load measurement concept, ',
 }
 
 # 三个字典靠 key 对齐，插入新条目时极易漏配或覆盖（历史事故：覆盖掉已有条目）。
