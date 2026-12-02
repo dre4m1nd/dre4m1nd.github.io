@@ -139,7 +139,7 @@ LABELS = {
     'mysql-isolation-levels': 'MYSQL',
     'mcp-client': 'CLIENT',
     'agent-tool-idempotency': 'RETRY',
-    'mysql-index-invalidation': 'INDEX',
+    'redis-cache-pitfalls': 'CACHE',
     'mcp-reconnect': 'SESSION',
 }
 
@@ -190,7 +190,7 @@ TEXTS = {
     'mcp-push-notifications':     '服务端推送',
     'rabbitmq-intro':     '消息队列',
     'java-structured-concurrency':     '结构化并发',
-    'hikaricp-pool-exhaustion':     '连接池',
+    'redis-cache-pitfalls':     '缓存四坑',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
@@ -242,10 +242,10 @@ SCENES = {
     'agent-tool-idempotency':    'one card entering a gate twice while exactly one checkmark card comes out, idempotency concept, ',
     'mysql-index-invalidation':    'a neat row of five small outlined index cards with thin dark outlines and pale fills, one card pulled out and lying slightly below the row, one accent dot on a short line, stale index concept, ',
     'mcp-reconnect':    'two matching plug icons facing each other at the same height, a short broken dashed line between them ending in one accent dot, reconnect concept, ',
+    'redis-cache-pitfalls':    'a tall filing cabinet icon on the left with three closed drawers, one small open tray icon on the right holding a single card, a thin line running between them and one accent dot sitting on the line, cache and database split concept, ',
 }
 
 PROMPTS = {slug: scene + style_for(slug) for slug, scene in SCENES.items()}
-
 CAPTION_FONT = 'C:/Windows/Fonts/msyhbd.ttc'
 CAPTION_INK = (31, 45, 61)      # #1F2D3D
 CAPTION_ACCENT = (66, 90, 239)  # #425AEF
