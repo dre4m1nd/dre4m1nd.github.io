@@ -139,6 +139,7 @@ LABELS = {
     'mysql-isolation-levels': 'MYSQL',
     'mcp-client': 'CLIENT',
     'agent-tool-idempotency': 'RETRY',
+    'mysql-index-invalidation': 'INDEX',
     'redis-cache-pitfalls': 'CACHE',
     'mcp-reconnect': 'SESSION',
 }
@@ -190,6 +191,7 @@ TEXTS = {
     'mcp-push-notifications':     '服务端推送',
     'rabbitmq-intro':     '消息队列',
     'java-structured-concurrency':     '结构化并发',
+    'hikaricp-pool-exhaustion':     '连接池',
     'redis-cache-pitfalls':     '缓存四坑',
 }
 
