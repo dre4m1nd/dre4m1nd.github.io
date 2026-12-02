@@ -38,6 +38,9 @@ mvn -q exec:java -Dexec.mainClass=lab.MqBench
 
 # 用户限购：限购 1 张（set）与限购 2 张（hash 计数）
 mvn -q exec:java -Dexec.mainClass=lab.LimitBench
+
+# 同一用户并发：限购真正的考场（串行重试证明不了任何东西）
+mvn -q exec:java -Dexec.mainClass=lab.SameUser
 ```
 
 ## 各个实验说明
@@ -48,6 +51,7 @@ mvn -q exec:java -Dexec.mainClass=lab.LimitBench
 | `DbBench` | MySQL 五种扣减：丢失更新、超卖、条件更新、CAS 重试、悲观锁 |
 | `MqBench` | 入队 vs 消费的耗时差、单消费者吞吐、prefetch 1/10/100 的影响 |
 | `LimitBench` | 限购 1 张 vs 2 张、整单拒绝、累计判断、set 实现不了限购 2 张 |
+| `SameUser` | 同一用户 2/5/20 并发下的限购，以及「先查再扣」两步写法的超买 |
 
 ## Lua 脚本
 
