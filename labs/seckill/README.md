@@ -1,0 +1,79 @@
+# seckill-lab
+
+「防超卖 + 用户限购 + 高并发」的可复现实验代码。配套文章：[秒杀方案：防超卖、限购、高并发](/seckill-design/)。
+
+不是框架，不是脚手架。每个 `main` 都直接打印实测数字，用来验证方案里哪些环节真的有效、哪些只是看起来有效。
+
+## 快速开始
+
+```bash
+# 1. Redis（令牌桶、库存预扣）
+docker run -d --name redis-lab -p 6380:6379 redis:7-alpine
+
+# 2. MySQL（兜底扣减）
+docker run -d --name mysql-lab -p 3307:3306 \
+  -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+docker exec -i mysql-lab mysql -uroot < sql/init.sql
+
+# 3. RabbitMQ（异步落单，仅 MqBench 需要）
+docker run -d --name rabbit-seckill -p 5674:5672 -p 15674:15672 \
+  rabbitmq:4-management
+```
+
+端口刻意不用默认值（6379/3306/5672），避免和本机已有实例冲突。
+
+## 跑实验
+
+```bash
+mvn -q compile
+
+# 主实验：防超卖 + 用户限购 + 令牌桶 + 完整链路
+mvn -q exec:java -Dexec.mainClass=lab.Bench
+
+# MySQL 兜底层：五种扣减写法
+mvn -q exec:java -Dexec.mainClass=lab.DbBench
+
+# 削峰：入队耗时、消费吞吐、prefetch
+mvn -q exec:java -Dexec.mainClass=lab.MqBench
+```
+
+## 各个实验说明
+
+| 类 | 验证什么 |
+| --- | --- |
+| `Bench` | 防超卖（GET+DECR / 无条件 DECR / Lua 原子）、用户累计限购、令牌桶突发与匀速、只限流会超卖、完整链路 |
+| `DbBench` | MySQL 五种扣减：丢失更新、超卖、条件更新、CAS 重试、悲观锁 |
+| `MqBench` | 入队 vs 消费的耗时差、单消费者吞吐、prefetch 1/10/100 的影响 |
+
+## Lua 脚本
+
+在 `src/main/resources/`，运行时从 classpath 读，不写死字符串。
+
+| 文件 | 作用 |
+| --- | --- |
+| `token_bucket.lua` | 令牌桶：容量（突发）+ 速率（匀速），读补充扣写全在一个脚本里 |
+| `seckill.lua` | 扣减 + **累计**限购 + 防重复，返回 `{code, 剩余库存, 已买数量}` |
+| `decr_only.lua` | 对照用：只扣减不判断（注意它本身仍是原子的） |
+
+`seckill.lua` 的返回码：
+
+| code | 含义 |
+| --- | --- |
+| `1` | 扣减成功 |
+| `0` | 库存不足 |
+| `-1` | 超过用户限购 |
+| `-2` | 库存 key 不存在（没预热） |
+
+## 设计要点
+
+**限购是累计的，不是只防重复。** `seckill.lua` 用 hash 记 `uid -> 已买数量`，判断 `已买 + 本次 > 上限`。只判断「是否买过」的话，限购 3 就实现不了。
+
+**限流不能替代原子扣减。** 令牌桶管速率，不管总量。`Bench` 的场景 3c 会打出「放行 200、库存 -100」的超卖结果。
+
+**限购和扣减必须同一个脚本。** 拆开做，两步之间能插进别的请求，用户会超买、库存会超卖。
+
+**多实例部署要统一时钟。** 令牌桶的时间由客户端传入（Redis 在 Lua 里禁用 `TIME`），各实例必须 NTP 校时，否则令牌补充会错乱。
+
+## 依赖版本
+
+JDK 21，`jedis:5.2.0`、`mysql-connector-j:9.1.0`、`HikariCP:5.1.0`、`amqp-client:5.25.0`。
