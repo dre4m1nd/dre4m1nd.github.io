@@ -31,7 +31,7 @@ public class Bench {
             throw e;
         }
 
-        System.out.println("库存 " + STOCK + " 件，" + USERS + " 个用户并发抢，每人限购 " + LIMIT);
+        System.out.println("库存 " + STOCK + " 件，并发抢，每人限购 " + LIMIT);
 
         scenario1_oversell(pool);
         scenario2_purchase_limit(pool);

@@ -52,6 +52,30 @@ mvn -q exec:java -Dexec.mainClass=lab.SameUser
 | `MqBench` | 入队 vs 消费的耗时差、单消费者吞吐、prefetch 1/10/100 的影响 |
 | `LimitBench` | 限购 1 张 vs 2 张、整单拒绝、累计判断、set 实现不了限购 2 张 |
 | `SameUser` | 同一用户 2/5/20 并发下的限购，以及「先查再扣」两步写法的超买 |
+| `SeckillServer` | Jetty HTTP 服务，给 k6 压测用（/ping、/seckill、/stats、/reset） |
+
+## 压测
+
+并发正确性测试（上面那些 `mvn exec:java`）用的是固定线程数同时放行，测的是「有没有超卖」，不是吞吐。
+吞吐要用 k6 开环压测：
+
+```bash
+# 1. 起服务
+mvn -q exec:java -Dexec.mainClass=lab.SeckillServer
+
+# 2. 另一个终端
+k6 run -e BASE=http://127.0.0.1:8099 -e SCENE=ping    load/stress.js  # HTTP 层基线
+k6 run -e BASE=http://127.0.0.1:8099 -e SCENE=seckill load/stress.js  # 完整业务链路
+k6 run -e BASE=http://127.0.0.1:8099 -e RATE=5000     load/multi.js   # 指定恒定 RPS
+```
+
+两个脚本都用 `arrival-rate` 执行器——**开环**，按「每秒多少个请求」施压，与服务端响应速度无关。
+闭环压测（固定 VU 等响应）测出来的是「这 N 个线程能产生多少压力」，不是服务端上限。
+
+`stress.js` 阶梯 500 → 2000 → 5000 → 10000 → 15000；`multi.js` 单档稳态，用 `-e RATE=` 指定。
+
+**服务端用 Jetty 而不是 JDK 自带 `HttpServer`**：后者在约 5000 RPS 就开始连接拒绝，
+瓶颈落在 HTTP 层，压出来的数字没法归因到业务。
 
 ## Lua 脚本
 

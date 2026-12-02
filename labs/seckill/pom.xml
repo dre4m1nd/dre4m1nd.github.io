@@ -47,6 +47,19 @@
       <version>5.25.0</version>
     </dependency>
 
+    <!-- 真实 HTTP 服务：JDK 自带 HttpServer 在约 5000 RPS 就出现连接拒绝，
+         用它做压测测出来的瓶颈是 HTTP 层，不是业务层 -->
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-server</artifactId>
+      <version>11.0.24</version>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-servlet</artifactId>
+      <version>11.0.24</version>
+    </dependency>
+
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>

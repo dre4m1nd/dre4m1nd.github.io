@@ -66,7 +66,7 @@ public class LimitBench {
                     code, stock(pool));
         }
 
-        // 1c. 2000 人抢 100 张
+        // 1c. 200 用户抢 100 张
         reset(pool, BOUGHT_SET);
         AtomicInteger success = new AtomicInteger();
         AtomicInteger overLimit = new AtomicInteger();
@@ -82,7 +82,7 @@ public class LimitBench {
         int left = stock(pool);
         long distinct;
         try (Jedis j = pool.getResource()) { distinct = j.scard(BOUGHT_SET); }
-        System.out.printf("  2000 人抢 100 张：成功 %d、库存剩 %d、去重用户 %d、%d ms%n",
+        System.out.printf("  200 用户抢 100 张：成功 %d、库存剩 %d、去重用户 %d、%d ms%n",
                 success.get(), left, distinct, ms);
         System.out.println("  " + (success.get() == 100 && left == 0 && distinct == 100
                 ? "[OK] 恰好卖完，无人超买"
@@ -132,7 +132,7 @@ public class LimitBench {
                     (Long) r.get(0), (Long) r.get(2), stock(pool));
         }
 
-        // 2e. 2000 人抢 100 张，每人限购 2 —— 单人也买不到第 3 张
+        // 2e. 200 用户抢 100 张，每人限购 2 —— 单人也买不到第 3 张
         reset(pool, BOUGHT_HASH);
         AtomicInteger success = new AtomicInteger();
         AtomicInteger overLimit = new AtomicInteger();
@@ -158,7 +158,7 @@ public class LimitBench {
             for (String v : j.hvals(BOUGHT_HASH)) sum += Long.parseLong(v);
             totalBought = sum;
         }
-        System.out.printf("  2000 人各抢 3 次（限购 2）：成功 %d 单、库存剩 %d、参与用户 %d、总卖出 %d、%d ms%n",
+        System.out.printf("  200 用户各抢 3 次（限购 2）：成功 %d 单、库存剩 %d、参与用户 %d、总卖出 %d、%d ms%n",
                 success.get(), left, users, totalBought, ms);
         boolean sane = left >= 0 && totalBought == 100 - left && totalBought == success.get();
         System.out.println("  " + (sane
