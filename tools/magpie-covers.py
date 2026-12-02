@@ -142,6 +142,7 @@ LABELS = {
     'mysql-index-invalidation': 'INDEX',
     'redis-cache-pitfalls': 'CACHE',
     'mcp-reconnect': 'SESSION',
+    'seckill-pipeline': 'LIMIT',
 }
 
 # ── 底部小标题（TEXTS 里的 key = PROMPTS 里的 key）──
@@ -193,6 +194,7 @@ TEXTS = {
     'java-structured-concurrency':     '结构化并发',
     'hikaricp-pool-exhaustion':     '连接池',
     'redis-cache-pitfalls':     '缓存四坑',
+    'seckill-pipeline':     '秒杀三层',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
@@ -245,7 +247,19 @@ SCENES = {
     'mysql-index-invalidation':    'a neat row of five small outlined index cards with thin dark outlines and pale fills, one card pulled out and lying slightly below the row, one accent dot on a short line, stale index concept, ',
     'mcp-reconnect':    'two matching plug icons facing each other at the same height, a short broken dashed line between them ending in one accent dot, reconnect concept, ',
     'redis-cache-pitfalls':    'a tall filing cabinet icon on the left with three closed drawers, one small open tray icon on the right holding a single card, a thin line running between them and one accent dot sitting on the line, cache and database split concept, ',
+    'seckill-pipeline':    'three funnel shapes stacked in a vertical chain from wide to narrow, small dots falling into the top funnel, exactly one dot emerging from the bottom, throttle and pipeline concept, ',
 }
+
+# 三个字典靠 key 对齐，插入新条目时极易漏配或覆盖（历史事故：覆盖掉已有条目）。
+# 这里在导入时就报错，别等到生成出来才发现某张封面没有小标题。
+_missing = {
+    'LABELS': sorted(set(SCENES) - set(LABELS)),
+    'TEXTS':  sorted(set(SCENES) - set(TEXTS)),
+    'SCENES(多余)': sorted((set(LABELS) | set(TEXTS)) - set(SCENES)),
+}
+_bad = {k: v for k, v in _missing.items() if v}
+if _bad:
+    raise SystemExit('magpie-covers: LABELS/TEXTS/SCENES 三个字典的 key 不一致：%s' % _bad)
 
 PROMPTS = {slug: scene + style_for(slug) for slug, scene in SCENES.items()}
 CAPTION_FONT = 'C:/Windows/Fonts/msyhbd.ttc'
