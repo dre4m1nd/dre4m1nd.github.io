@@ -1,5 +1,8 @@
 // workflows/blog-write.js
-// pi 博客写作工作流 —— 调研 → 起草 → 配图 → 审查 → 修订发布
+// pi 博客写作工作流 —— 调研 → 【大纲人工确认】 → 起草 → 配图 → 审查 → 修订发布
+//
+// ⛔ 硬性规则：所有文章在开始写作前，大纲必须经人类确认（阶段 1.5）。
+//    没有确认就不得进入起草阶段。这一步不能跳过、不能自行放行。
 //
 // 用法 A（从零调研）：
 //   subagent({ workflow: "./.pi/workflows/blog-write.js", args: {
@@ -100,7 +103,41 @@ if (source) {
   researchOutput = research.output;
 }
 
-// ── 阶段 2：起草 —— 一次 write 写完，不做增量 edit ──
+// ── 阶段 1.5：大纲人工确认 —— 强制 human-in-the-loop，不可跳过 ──
+// 为什么必须有这一步：大纲决定了整篇文章的骨架，写歪了后面 5 个阶段全白做。
+// 起草阶段一次 write 写完整篇（几万字），改起来比改大纲贵一个数量级。
+const OUTLINE_GATE = [
+  "⛔ 硬性前置：大纲必须由人类确认后才能进入起草阶段。",
+  "",
+  "拿到大纲后，用 ask 工具把大纲完整贴给用户，问一句「这份大纲可以吗？要改哪里？」。",
+  "必须等到用户明确回复「可以 / ok / 开始写」才能继续；用户提出修改就改完再确认一次。",
+  "禁止自行判断「大纲已经很好了」就跳过确认。",
+  "用户没回复时停下来等，不要往下写文章。"
+].join("\n");
+
+const outline = await runs.run("outline", {
+  label: "阶段1.5 大纲：等人类确认",
+  agent: "worker",
+  task: [
+    "为「" + topic + "」这篇文章整理一份大纲，交给用户确认。",
+    "",
+    OUTLINE_GATE,
+    "",
+    "大纲格式（简洁，一屏能看完）：",
+    "- 一句话说明这篇文章要回答什么问题、给谁看",
+    "- h2 / h3 列表，每个小节后面用一句话写「这节讲什么、给什么数字/结论」",
+    "- 标出哪些小节需要跑实验拿数据（如果有）",
+    "- 预计篇幅",
+    "",
+    "调研资料：",
+    researchOutput,
+    "",
+    "用户确认后，把**最终确认的大纲原文**返回，不要返回别的。"
+  ].join("\n"),
+  toolBudget: { soft: 8, hard: 14 }
+});
+
+ // ── 阶段 2：起草 —— 一次 write 写完，不做增量 edit ──
 const draft = await runs.run("draft", {
   label: "阶段2 起草：写文章",
   agent: "worker",
@@ -126,7 +163,14 @@ const draft = await runs.run("draft", {
     RULES,
     "",
     "正文风格：中文、h2/h3 分段、代码块、表格、易错点清单、参考链接。",
-    "资料/大纲：",
+    "",
+    "⛔ 必须严格按下面这份**已由人类确认的大纲**来写，不得自行增删章节或改变顺序。",
+    "如果写作过程中发现大纲有问题，停下来报告，不要擅自改结构。",
+    "",
+    "已确认的大纲：",
+    outline.output,
+    "",
+    "调研资料（补充事实用，结构以大纲为准）：",
     researchOutput,
     "",
     "写完返回：实际文件路径。"
@@ -152,7 +196,7 @@ const cover = await runs.run("cover", {
     "  3. logo 缺失时从 simple-icons 取：",
     "     https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/<name>.svg",
     "     栅格化成 tools/logos/<name>.png（同色剪影，1024 宽，透明底）。",
-    "  4. 跑 `python tools/make-covers.py --only <slug>` 生成 900x675。脚本按「引用它的文章」自动落到 source/img/<年>/<月>/，文章还没写 frontmatter 时加 --dir 指定。",
+    "  4. 跑 `python tools/make-covers.py --only <slug>` 生成 1470x630。脚本按「引用它的文章」自动落到 source/img/<年>/<月>/，文章还没写 frontmatter 时加 --dir 指定。",
     "",
     "B. 没有对应 logo（算法、AI 概念、项目拆解等）→ tools/magpie-covers.py 用 Magpie image MCP 生图（默认模型在 tools/magpie_mcp.py 的 DEFAULT_MODEL，可用 --model 覆盖；通道会额度耗尽/无权限，报 429/402/406 就换通道重试，不要死磕一个）：",
     "  1. 在 PROMPTS 里加一条 <slug> 的 prompt（英文，主题描述必须具体、不抽象），",
@@ -160,7 +204,7 @@ const cover = await runs.run("cover", {
     "     标杆是 design-patterns-creational 那张（机器 + 传送带 + 产物）。",
     "     可再加一条图内短标签（LABELS 字典，如 'CREATE'，≤12 字符，体现主题）；**文字一律脚本本地渲染，prompt 里仍写 no text**。",
     "     并在 TEXTS 里加一条小标题（如 '二分查找'）；小标题由脚本本地合成，不交给模型画，避免中文错字。",
-    "  2. 跑 `python tools/magpie-covers.py --only <slug>`，脚本经 Magpie image MCP 生图、自动压到 900x675、落盘到文章的年/月目录并打印亮度/留白。",
+    "  2. 跑 `python tools/magpie-covers.py --only <slug>`，脚本经 Magpie image MCP 生图、自动压到 1470x630、落盘到文章的年/月目录并打印亮度/留白。",
     "  3. 按脚本输出的硬指标自检，不合格就改 prompt 只重跑该张：",
     "     - 平均亮度 ≥ 150（画面干净明亮即可，不要求纯白底；低于会警告「底色偏暗」）",
     "     - **主体突出、四周留可见背景边**：prompt 里别写 `small subject centered with huge empty space / wide margins on all sides`（会把主体缩成中心一个小点、四周全白），也别写 `filling the frame`（会铺满贴边）；STYLE 已锁定折中表述，条目里不要再带盖过它的留白描述",
@@ -171,7 +215,7 @@ const cover = await runs.run("cover", {
     "     画风太实 → `flat vector illustration, no 3d, no photorealistic`；",
     "     冒出文字 → 明确 `no text, no letters, no numbers, no watermark`。",
     "",
-    "配色：生图走贴合实际生活的自然配色（木质、金属、织物、食物等真实颜色），不要全图蓝紫单色调；logo 合成封面沿用品牌色 / INK。尺寸统一 900x675。",
+    "配色：生图走贴合实际生活的自然配色（木质、金属、织物、食物等真实颜色），不要全图蓝紫单色调；logo 合成封面沿用品牌色 / INK。尺寸统一 1470x630（21:9）。",
     "最后把 frontmatter 的 cover 改成图片的实际路径（/img/<年>/<月>/<slug>.jpg），返回图片路径、尺寸、大小、自检结论。"
   ].join("\n"),
   toolBudget: { soft: 24, hard: 40 }
@@ -224,6 +268,7 @@ const publish = await runs.run("publish", {
 });
 
 return {
+  outline: outline.output,
   research: researchOutput,
   draft: draft.output,
   cover: cover.output,

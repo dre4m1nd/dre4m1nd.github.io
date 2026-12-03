@@ -152,6 +152,7 @@ LABELS = {
     'mcp-reconnect': 'SESSION',
     'seckill-design': 'SECKILL',
     'k6-load-test': 'K6',
+    'redis-persist': 'PERSIST',
 }
 
 # ── 底部小标题（TEXTS 里的 key = PROMPTS 里的 key）──
@@ -205,6 +206,7 @@ TEXTS = {
     'redis-cache-pitfalls':     '缓存四坑',
     'seckill-design':     '秒杀方案',
     'k6-load-test':     'k6 压测',
+    'redis-persist':     '持久化',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
@@ -259,6 +261,7 @@ SCENES = {
     'redis-cache-pitfalls':    'a tall filing cabinet icon on the left with three closed drawers, one small open tray icon on the right holding a single card, a thin line running between them and one accent dot sitting on the line, cache and database split concept, ',
     'seckill-design':    'three funnel shapes in a row from left to right, each narrower than the one before, small dots entering the left funnel and one dot emerging from the right, throttle and pipeline concept, ',
     'k6-load-test':    'a stopwatch icon on the left and three small gauge dials in a row to its right, all sharing one horizontal gauge line, load measurement concept, ',
+    'redis-persist':    'a circular disk with a scratched crack in the middle, three small data blocks dropping off the edge, a thin vertical line in the center, crash and recovery concept, ',
 }
 
 # 三个字典靠 key 对齐，插入新条目时极易漏配或覆盖（历史事故：覆盖掉已有条目）。

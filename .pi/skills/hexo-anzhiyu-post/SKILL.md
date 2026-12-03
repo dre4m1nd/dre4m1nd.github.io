@@ -5,6 +5,18 @@ description: 在这个 Hexo 8 + anzhiyu 主题的博客仓库里写/改/发布�
 
 # Hexo + anzhiyu 写笔记
 
+## ⛔ 写文章前必须人工确认大纲
+
+**所有文章，在开始写正文之前，大纲必须由人类确认。** 这条没有例外：
+
+- 先出大纲（要回答什么问题、h2/h3 列表、每节给什么结论/数字、预计篇幅），贴给用户看
+- 等用户明确回复「可以 / ok / 开始写」才动笔
+- 用户提出修改就改完再确认一次
+- **禁止**自行判断「大纲够好了」就跳过；用户没回复就停下来等
+
+理由：大纲决定文章骨架。写歪了要重写几万字，改大纲只要改几行。工作流里的阶段 1.5 就是这道闸门，不要绕过它。
+
+
 ## 仓库事实（先记住这些，别乱找）
 
 - 文章放 `source/_posts/<年>/<月>/`，**按写作年月分文件夹**（不是按主题分类），文件名就是 URL slug
@@ -116,7 +128,7 @@ highlight_shrink: true       # 代码块默认折叠
 
 ## 封面：logo 合成为主，Magpie 生图为辅（各自配色）
 
-封面按文章主题分两条路：logo 合成沿用品牌色 / INK 与白底；**生图走贴合实际生活的自然配色**（木质、金属、织物、食物等真实颜色，不要全图蓝紫单色调），保持画面干净明亮。输出统一 900x675。流程与坑也写在 `.pi/workflows/blog-write.js` 的阶段 3。
+封面按文章主题分两条路：logo 合成沿用品牌色 / INK 与白底；**生图走贴合实际生活的自然配色**（木质、金属、织物、食物等真实颜色，不要全图蓝紫单色调），保持画面干净明亮。输出统一 1470x630（21:9，对齐文章页 header 实际显示比例）。流程与坑也写在 `.pi/workflows/blog-write.js` 的阶段 3。
 
 **图片目录规则（2026-11 起）**
 - 文章封面跟着文章走：`source/img/<年>/<月>/<key>.jpg`，frontmatter 的 `cover` 也写这个路径
@@ -139,7 +151,7 @@ highlight_shrink: true       # 代码块默认折叠
 - prompt 模板 `STYLE` 已约定：贴近生活的自然配色（木质、金属、织物、食物等）、扁平矢量、整幅不裁切、无文字无水印 + 具体场景要求，只需在 `PROMPTS` 加每篇的主题描述
 - **构图要主体突出、四周留背景边（2026-11 踩坑）**：prompt 里不要写 "small subject centered with huge empty space / wide margins on all sides" 这类话 —— 模型会照做，把主体缩成画面中心一个小点，四周全白。`STYLE` 已改成 "plain light background with a clear band of background color around the subject / subject centered and prominent with a balanced margin"，条目里也不要再带盖过 `STYLE` 的留白表述。反过来也不要写 "filling the frame"，会铺满贴边。留白指标要目测复核：脚本按「比 235 暗的像素外接框」算，暖色台面（桌面/码头/地面）本身偏暗会把外接框顶到边，报 0% 不一定是真贴边
 - 底部小标题**由脚本本地合成**（`TEXTS` 字典，key 与 `PROMPTS` 一致，例如 `'cover-kmp': 'KMP 算法'`），不交给模型画 —— 混元画中文容易错字，本地叠字字形一定正确，字号/位置/蓝线也和 logo 封面一致。改标题只改 `TEXTS`
-- 跑 `python tools/magpie-covers.py --only <slug>`，脚本自动调用 Magpie image MCP 生成、压到 900x675、落盘到文章的年/月目录并打印亮度/留白（指标在叠小标题**之前**量，不会被标题带偏）。默认模型在 `tools/magpie_mcp.py` 的 `DEFAULT_MODEL`，可用 `--model` 覆盖；不使用腾讯系模型。**通道可用性变化快（2026-11 实测）**：loomy/* 全部 406（账号无生图权限）、openrouter/* 全部 402（需余额 ≥ $1）、workbuddy-ai 与 workbuddy 两条混元通道可用但额度会耗尽（429 Credits exhausted）；报 429/402/406 时换 `--model` 试其它通道，别反复重试同一张
+- 跑 `python tools/magpie-covers.py --only <slug>`，脚本自动调用 Magpie image MCP 生成、压到 1470x630、落盘到文章的年/月目录并打印亮度/留白（指标在叠小标题**之前**量，不会被标题带偏）。默认模型在 `tools/magpie_mcp.py` 的 `DEFAULT_MODEL`，可用 `--model` 覆盖；不使用腾讯系模型。**通道可用性变化快（2026-11 实测）**：loomy/* 全部 406（账号无生图权限）、openrouter/* 全部 402（需余额 ≥ $1）、workbuddy-ai 与 workbuddy 两条混元通道可用但额度会耗尽（429 Credits exhausted）；报 429/402/406 时换 `--model` 试其它通道，别反复重试同一张
 - 脚本自带硬指标，不合格必须改 prompt 只重跑该张（别整批重跑）：
   - 平均亮度 ≥ 150（画面干净明亮即可，不要求纯白底；低于报「底色偏暗」）
   - 主体突出、四周留可见背景边：不是中心一个小点（提示词写了 huge empty space），也不是铺满贴边（提示词写了 filling the frame）；留白 0% 先目测再定，暖色台面会顶满外接框
