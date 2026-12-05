@@ -153,6 +153,7 @@ LABELS = {
     'seckill-design': 'SECKILL',
     'k6-load-test': 'K6',
     'redis-persist': 'PERSIST',
+    'kafka-vs-rabbitmq': 'BROKER',
 }
 
 # ── 底部小标题（TEXTS 里的 key = PROMPTS 里的 key）──
@@ -207,6 +208,7 @@ TEXTS = {
     'seckill-design':     '秒杀方案',
     'k6-load-test':     'k6 压测',
     'redis-persist':     '持久化',
+    'kafka-vs-rabbitmq': '消息模型',
 }
 
 # 单篇场景：只写图标和关系，配色/画风/构图由 style_for() 拼上
@@ -262,6 +264,7 @@ SCENES = {
     'seckill-design':    'three funnel shapes in a row from left to right, each narrower than the one before, small dots entering the left funnel and one dot emerging from the right, throttle and pipeline concept, ',
     'k6-load-test':    'a stopwatch icon on the left and three small gauge dials in a row to its right, all sharing one horizontal gauge line, load measurement concept, ',
     'redis-persist':    'a circular disk with a scratched crack in the middle, three small data blocks dropping off the edge, a thin vertical line in the center, crash and recovery concept, ',
+    'kafka-vs-rabbitmq':    'a short conveyor belt on the left carrying three wooden boxes that a single hand lifts away one by one, and to its right a long paper tape held on two rollers being read simultaneously by three small machine heads, contrast of queue and log concept, ',
 }
 
 # 三个字典靠 key 对齐，插入新条目时极易漏配或覆盖（历史事故：覆盖掉已有条目）。
@@ -292,14 +295,20 @@ def draw_caption(im, text):
     draw = ImageDraw.Draw(im)
     box = draw.textbbox((0, 0), text, font=font)
     tw = box[2] - box[0]
-    x = (im.width - tw) / 2 - box[0]
     # 用 box[3]（下缘）定位，不是 th（字高）。
-    # 文章页 header 底部有波浪装饰会盖住最下方约 6%，所以留 9% 内边距；
-    # 再往上一轮试过 14%，结果短线会撞到插画的管口，9% 是两者的折中。
+    # 文章页 header 底部有波浪装饰会盖住最下方约 6%，所以留 9% 内边距。
     bottom_pad = int(im.height * 0.09)
     y = im.height - bottom_pad - box[3]
+    x = (im.width - tw) / 2 - box[0]
     line_y = y + box[1] - int(im.height * 0.035)
     draw.rectangle([(im.width - 44) / 2, line_y, (im.width + 44) / 2, line_y + 3], fill=CAPTION_ACCENT)
+    # 标题下面垫一块白底胶囊：生图的插画经常铺到底部中间（传送带、圆盘、管口），
+    # 直接叠字会被压在图形上读不出来（kafka-vs-rabbitmq 和 redis-persist 都踩过）。
+    # 样式与左上角 LABEL 的 chip 一致，视觉上是一对。
+    pad_x, pad_y = int(size * 0.55), int(size * 0.22)
+    draw.rounded_rectangle(
+        [x + box[0] - pad_x, y + box[1] - pad_y, x + box[2] + pad_x, y + box[3] + pad_y],
+        radius=int(size * 0.28), fill=(255, 255, 255), outline=(205, 214, 250), width=2)
     draw.text((x, y), text, font=font, fill=CAPTION_INK)
     return im
 

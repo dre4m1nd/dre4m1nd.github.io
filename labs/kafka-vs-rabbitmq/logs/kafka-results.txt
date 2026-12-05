@@ -1,0 +1,24 @@
+# Kafka 3.9.0 实测（本机 KRaft 单节点，kdata3 那次成功跑通）
+# 环境：JDK 21.0.12.1，kafka-clients 3.9.0，Windows 11
+# 注意：后续重跑时该 broker 的 QuorumController 无法完成 activation，
+#       createTopics / 自动建 topic / deleteRecords 全部超时（CreateTopics 请求
+#       根本没到达 controller），因此只有下面这一段是完整跑通的。
+
+## 1. 消费完消息还在不在（retention 实验，完整跑通）
+写入 100 条后，log end offset = 100
+group-a 首次消费（earliest）：读到 100 条
+消费完之后 log end offset 仍然 = 100（消息没被删）
+换 group-b 从 earliest 重读：又读到 100 条（一条不少）
+group-a 再读一次（offset 已提交）：读到 0 条
+
+## 未跑通的实验（环境限制，非代码问题）
+- 保留期到期后消息消失：需要删除 segment，Windows 上抛
+  FileSystemException「另一个程序正在使用此文件」→ log dir failed → broker 退出
+- 扇出（3 消费组 vs 3 队列）：依赖 createTopics
+- 吞吐 / 攒批延迟曲线：依赖 createTopics
+- 顺序（多分区）：依赖 createTopics
+- offset 提交早了丢消息：依赖 createTopics
+
+## 结论
+Kafka 侧的「删除语义 vs 保留语义」核心结论已由第 1 项实测证明：
+消费不删消息、换 group 能重读全量、同 group 靠 offset 不重复。

@@ -1,0 +1,38 @@
+# RabbitMQ 4.x 实测（容器 rabbit-seckill:5674，amqp-client 5.25.0，JDK 21.0.12.1）
+
+## 1. 消费完消息被删
+发送 100 条，队列深度 = 100
+消费并 ack 100 条 → 队列深度 = 0（消息已从 broker 删除）
+另一个消费者再读：空（消息已经没了）
+对照：发 10 条，取 1 条但不 ack → 队列深度 = 9（仍标记 unacked，不删）
+nack(requeue=true) 后 → 队列深度 = 9
+
+## 2. 扇出（fanout exchange）
+发布 1000 条到 fanout exchange
+队列 lab-fan-q1 深度 = 1000
+队列 lab-fan-q2 深度 = 1000
+队列 lab-fan-q3 深度 = 1000
+broker 上总存储 = 3000 条（同一份数据存了 3 份）
+
+## 3. 发布吞吐：10 万条 1KB（两次跑，数字稳定）
+逐条 publish（无 confirm）             2913 / 3234 ms   34329 / 30921 条/秒
+逐条 publish + 每条 waitForConfirms   48921 / 51933 ms    2044 / 1926 条/秒
+批量 confirm（每 1000 条等一次）         3004 / 3536 ms   33289 / 28281 条/秒
+
+结论：逐条等 confirm 比不等慢 16~17 倍；批量 confirm 几乎不损失吞吐。
+
+## 4. 消费侧：prefetch 对 basicGet 无效（2 万条 1KB）
+prefetch=1     消费 20000 条  9934 ms   2013 条/秒
+prefetch=10    消费 20000 条  9817 ms   2037 条/秒
+prefetch=100   消费 20000 条  9702 ms   2061 条/秒
+prefetch=1000  消费 20000 条  9626 ms   2078 条/秒
+
+结论：basicGet 是同步单条拉取，prefetch 只在 basicConsume（推送模式）下生效。
+这解释了为什么「调 prefetch」有时完全没用——拉模式和推模式是两套机制。
+
+## 5. 顺序：同一用户 3 条事件
+单消费者按顺序读：[下单, 支付, 发货]
+两个消费者竞争同一队列：
+  消费者0 拿到 [支付]
+  消费者1 拿到 [下单, 发货]
+→ 处理顺序无法保证
