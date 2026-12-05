@@ -153,6 +153,7 @@ LABELS = {
     'seckill-design': 'SECKILL',
     'k6-load-test': 'K6',
     'redis-persist': 'PERSIST',
+    'redis-memory': 'MEMORY',
     'kafka-vs-rabbitmq': 'BROKER',
 }
 
@@ -208,6 +209,7 @@ TEXTS = {
     'seckill-design':     '秒杀方案',
     'k6-load-test':     'k6 压测',
     'redis-persist':     '持久化',
+    'redis-memory':     '内存淘汰',
     'kafka-vs-rabbitmq': '消息模型',
 }
 
@@ -264,6 +266,7 @@ SCENES = {
     'seckill-design':    'three funnel shapes in a row from left to right, each narrower than the one before, small dots entering the left funnel and one dot emerging from the right, throttle and pipeline concept, ',
     'k6-load-test':    'a stopwatch icon on the left and three small gauge dials in a row to its right, all sharing one horizontal gauge line, load measurement concept, ',
     'redis-persist':    'a circular disk with a scratched crack in the middle, three small data blocks dropping off the edge, a thin vertical line in the center, crash and recovery concept, ',
+    'redis-memory':    'a wooden funnel on the left spilling small pebbles into a wide shallow tray, a measuring cup with a marked level on the right, and a small drawer being pulled open underneath, memory limit and eviction concept, ',
     'kafka-vs-rabbitmq':    'a short conveyor belt on the left carrying three wooden boxes that a single hand lifts away one by one, and to its right a long paper tape held on two rollers being read simultaneously by three small machine heads, contrast of queue and log concept, ',
 }
 

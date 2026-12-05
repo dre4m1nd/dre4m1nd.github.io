@@ -1,0 +1,48 @@
+# Redis 内存淘汰实测总结
+# 环境：redis-lab 容器（Redis 7.4.12，6380），StringRedisTemplate（Spring Data Redis 3.5.7 + Lettuce），JDK 21.0.12.1
+
+## 1. maxmemory 0（limit）
+连续写入 223278 条 × 200B 未被拒。Redis 不设上限，由宿主机 OOM killer 决定。
+
+## 2. noeviction（默认策略）
+maxmemory 8mb：写入到第 24579 条被拒。
+- evicted_keys = 0（一条都没淘汰）
+- 报错：OOM command not allowed when used memory > 'maxmemory'.
+- 满了之后 GET 老键：正常返回
+- SET 新键（200B）：被拒
+- SET 1MB 键：被拒
+- DEL 一个键：成功，但只删一个不够腾空间
+- 删 1000 个键后：SET 成功
+
+## 3. 八种策略对比（maxmemory 8mb）
+数据构成：hot 200（每轮全读）+ warm 400（每轮读一半）+ cold 400（写完不再访问）+ ttl 400（TTL 300s）
+
+| 策略 | hot存活 | warm存活 | cold存活 | ttl存活 | 淘汰数 |
+| noeviction | 100% | 100% | 100% | 100% | 0 |
+| allkeys-lru | 100% | 100% | 0% | 0% | 76294 |
+| allkeys-lfu | 100% | 100% | 0% | 0% | 76293 |
+| allkeys-random | 5% | 4% | 7% | 6% | 76321 |
+| volatile-lru | 100% | 100% | 100% | 100% | 0 |
+| volatile-lfu | 100% | 100% | 100% | 100% | 0 |
+| volatile-random | 100% | 100% | 100% | 100% | 0 |
+| volatile-ttl | 100% | 100% | 100% | 100% | 0 |
+
+关键：
+- allkeys-lru 与 allkeys-lfu 结果一致：保留访问过的键，淘汰没访问的
+- allkeys-random：无差别，不偏向任何一类
+- volatile-* 三种：0 淘汰，全部存活
+
+## 4. allkeys vs volatile 分水岭
+场景 A（无 TTL）：
+- allkeys-lru：写入 200000 条，淘汰 175478 条，占用 7MB
+- volatile-lru：写入 25454 条被拒，淘汰 0，OOM 报错
+
+场景 B（全带 TTL 300s）：
+- allkeys-lru：写入 200000 条，淘汰 187310 条，占用 7MB
+- volatile-lru：写入 12875 条被拒，淘汰 0，OOM 报错
+
+## 5. volatile-* 淘汰失败的原因（VCheck2 验证）
+TTL 键占比越高，越容易被淘汰；占比低时采样找不到 TTL 键，淘汰失败：
+- TTL 200 个 / 总 22883（占比 0%）：淘汰 0
+- TTL 1000 个 / 总 13751（占比 7%）：淘汰 0
+- 场景 B 全 TTL 仍 0 淘汰：因 TTL 键在实验期间（>300s）自然过期，volatile-lru 找不到可淘汰的键
