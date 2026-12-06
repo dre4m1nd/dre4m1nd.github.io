@@ -40,4 +40,8 @@ Windows 上 classpath 分隔符用 `;`（上面单 classpath 无影响）；Linu
 
 ## 原始输出
 
-`logs/run.txt` 是 `logs/part2..4.txt` 合并前的首轮输出；最终文章引用的是 `logs/part2.txt`、`logs/part3.txt`、`logs/part4.txt`。
+文章引用的原始输出分三份：
+
+- `part2.txt` —— `Ctl` + `Admission`
+- `part3.txt` —— `Lifecycle` + `Rejection` + `Errors`
+- `part4.txt` —— `Lifecycle`（含 keepAlive 回落段）+ `Interrupt`
