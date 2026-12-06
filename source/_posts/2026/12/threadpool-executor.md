@@ -428,7 +428,7 @@ RejectedExecutionHandler blockWhenFull = (r, e) -> {
 
 ```
 === 排队尾巴（2 线程，40 个 100ms 任务，无界队列）
-  第 1 个完成于 107ms，第 3 个 215ms，第 40 个 2177ms（理论 2000ms）
+  第 1 个完成于 107ms，第 3 个 215ms，第 40 个 2176ms（理论 2000ms）
 ```
 
 第 3 个任务明明只要 100ms，却等到 215ms——它在等前两个占着线程。**排队时间 = 前面所有任务的总耗时 / 线程数**，与任务本身的耗时无关。
@@ -463,7 +463,7 @@ RejectedExecutionHandler blockWhenFull = (r, e) -> {
 5. **`shutdown` 跑完队列（实测 5/5），`shutdownNow` 全丢（实测 0/5）并中断在跑的任务**；`shutdownNow` 的返回值就是被丢弃的任务列表。
 6. **四种拒绝策略里三种会丢任务**，`Discard*` 还是静默丢；`CallerRuns` 不丢但会把提交线程拖住。
 7. **`submit` 的异常只在 `Future` 里**，不 `get()` 就永远发现不了；要全局兜底用 `execute` + `UncaughtExceptionHandler` 或覆写 `afterExecute`。
-8. **排队时间是延迟的真正来源**：2 线程 40 个 100ms 任务，最后一个等到 2177ms。监控 `queue.size()` 比监控 `poolSize` 有用。
+8. **排队时间是延迟的真正来源**：2 线程 40 个 100ms 任务，最后一个等到 2176ms。监控 `queue.size()` 比监控 `poolSize` 有用。
 
 ## 13. 参考
 
