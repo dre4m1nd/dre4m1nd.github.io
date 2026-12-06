@@ -1,6 +1,6 @@
 ---
 title: Redis 内存打满会怎样：maxmemory、八种淘汰策略与那个静默失效的坑
-date: 2026-12-05 20:35:24
+date: 2026-12-04 20:35:24
 description: 用 StringRedisTemplate 把 Redis 的内存上限实测了一遍：maxmemory 0 时 Redis 根本不管内存，由宿主机 OOM killer 决定生死；默认策略 noeviction 满了之后写操作被拒、报 OOM，但读和删都正常；八种 maxmemory-policy 在同一批热/冷/TTL 键上淘汰谁，全部量出数字；最关键的是 volatile-* 系列在数据没有 TTL 时一条都不会淘汰，和 noeviction 表现完全一样，报错也一样——这个坑静默、不报错、排查方向完全跑偏。
 categories:
   - 技术
