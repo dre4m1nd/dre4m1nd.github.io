@@ -52,6 +52,8 @@ DEFAULT_PALETTE = 'cool'
 # 按文章主题分组选色，避免 40 张全同一种蓝；新增文章不列这里就走 cool
 PALETTE_BY_SLUG = {
     'java-structured-concurrency': 'mono',
+    'concurrenthashmap': 'mono',
+    'threadpool-executor': 'mono',
     'mcp-auth': 'cool',
     'mcp-push-notifications': 'cool',
     'rabbitmq-intro': 'cool',
@@ -117,6 +119,8 @@ LABELS = {
     'mcp-push-notifications': 'PUSH',
     'rabbitmq-intro': 'QUEUE',
     'java-structured-concurrency': 'CONCUR',
+    'concurrenthashmap': 'CONCURRENT',
+    'threadpool-executor': 'THREADPOOL',
     'hikaricp-pool-exhaustion': 'POOL',
     'json-family-protocols': 'JSON',
     'agent-memory-components': 'MEMORY',
@@ -204,6 +208,8 @@ TEXTS = {
     'mcp-push-notifications':     '服务端推送',
     'rabbitmq-intro':     '消息队列',
     'java-structured-concurrency':     '结构化并发',
+    'concurrenthashmap':     '并发容器',
+    'threadpool-executor':     '线程池',
     'hikaricp-pool-exhaustion':     '连接池',
     'redis-cache-pitfalls':     '缓存四坑',
     'seckill-design':     '秒杀方案',
@@ -220,6 +226,8 @@ SCENES = {
     'mcp-push-notifications':    'a megaphone icon on the left broadcasting three curved signal arcs toward three small square receivers on the right, one receiver lit up and two dim, server push concept, ',
     'rabbitmq-intro':    'a mailbox icon on the left feeding a small sorting gate in the middle, three mailbox trays on the right each receiving a different shape, message routing concept, ',
     'hikaricp-pool-exhaustion':    'a row of five identical water taps, four of them running into a funnel while the fifth stands dry with a small clock beside it, pool exhaustion concept, ',
+    'threadpool-executor':    'exactly five identical workbenches in a single row, two of them occupied by a standing worker figure and three left completely empty, a tall rail of small stacked tickets piling up beside the three empty benches, one arched gate with a lever at the far right end, worker pool admission concept, ',
+    'concurrenthashmap':    'a long shelf of small wooden boxes in a row, three of them with a small padlock hanging on the lid, one hand carrying a single box past the open ones, a small three-position dial mounted at the left end of the shelf, concurrent bucket locking concept, ',
 
     'pi-agent-loop':    'a gear, a circular arrow and a second gear in a chain that comes back to the first gear, one accent dot travelling around the loop, agent loop concept, ',
     'pi-model-layer':    'a code window and two differently shaped document cards above it, all feeding into one single card below, model abstraction concept, ',

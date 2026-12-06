@@ -1,0 +1,24 @@
+== Ctl
+=== ctl：一个 int 装两种字段（COUNT_BITS=29）
+  RUNNING=-536870912 SHUTDOWN=0 STOP=536870912 TIDYING=1073741824 TERMINATED=1610612736
+  新建           ctl=-536870912   runState=RUNNING(7) workerCount=0
+  2 个在跑        ctl=-536870910   runState=RUNNING(7) workerCount=2
+  shutdown     ctl=2            runState=SHUTDOWN(0) workerCount=2
+  任务结束         ctl=1610612736   runState=TERMINATED(3) workerCount=0
+  terminated   ctl=1610612736   runState=TERMINATED(3) workerCount=0
+  shutdownNow  ctl=536870913    runState=STOP(1) workerCount=1
+
+== Admission
+=== 准入顺序：core -> 队列 -> max（提交 100 个 300ms 任务）
+  LinkedBlockingQueue 无界   core=2 max=10 -> poolSize=2  queue=98  accepted=100 rejected=0
+  ArrayBlockingQueue(10)   core=2 max=10 -> poolSize=10 queue=10  accepted=20  rejected=80
+  SynchronousQueue         core=2 max=10 -> poolSize=10 queue=0   accepted=10  rejected=90
+  LinkedBlockingQueue 无界   core=4 max=4 -> poolSize=4  queue=96  accepted=100 rejected=0
+
+=== 同一个 maxPoolSize=10，队列容量决定实际线程数（100 个 100ms 任务，理论 1000ms）
+  无界队列                   core=2 max=10 -> 5435ms（峰值线程 2）
+  ArrayBlockingQueue(8)  core=2 max=10 -> 1091ms（峰值线程 10）
+
+=== Executors 的两个工厂（提交 1000 个 1s 任务）
+  newCachedThreadPool  poolSize=1000 queue=0   core=0 keepAlive=60s
+  newFixedThreadPool(4) poolSize=4    queue=996 core=max=4

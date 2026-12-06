@@ -1,0 +1,28 @@
+== Lifecycle
+=== 空闲回收（core=4，keepAlive=1s，空闲 2.5s）
+  默认                 poolSize=4（核心线程不回收）
+  allowCoreThreadTimeOut(true) poolSize=0
+
+=== 预启动（提交任务前 poolSize 是否为 0）
+  刚创建               poolSize=0
+  prestartAllCoreThreads poolSize=4
+
+=== shutdown vs shutdownNow（1 线程，队列里排 5 个 200ms 任务）
+  shutdown     提交 5 个 -> 完成 5 个，queue=0
+  shutdownNow  提交 5 个 -> 完成 0 个，queue=0
+
+== Rejection
+=== 四种拒绝策略（core=max=1，ArrayBlockingQueue(2)，提交 6 个 100ms 任务）
+  AbortPolicy          accepted=3 rejected=3 完成=3 提交阶段=1ms
+  CallerRunsPolicy     accepted=6 rejected=0 完成=6 提交阶段=216ms
+  DiscardPolicy        accepted=6 rejected=3 完成=3 提交阶段=0ms
+  DiscardOldestPolicy  accepted=6 rejected=3 完成=3 提交阶段=0ms
+
+== Errors
+=== 任务抛异常：execute 进 UncaughtExceptionHandler，submit 只进 Future
+  UncaughtExceptionHandler 收到: java.lang.IllegalStateException: execute 抛的
+  handler 被调用 1 次；submit 的 Future.isDone=true
+  只有 f.get() 才拿得到: java.lang.IllegalStateException: submit 抛的
+
+=== 排队尾巴（2 线程，40 个 100ms 任务，无界队列）
+  第 1 个完成于 107ms，第 3 个 215ms，第 40 个 2176ms（理论 2000ms）
