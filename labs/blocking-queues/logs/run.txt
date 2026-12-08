@@ -1,0 +1,34 @@
+java=21.0.13.1 vm=OpenJDK 64-Bit Server VM cores=16
+
+== throughput: 5000000 items ==
+-- P=1 C=1 --
+ArrayBlockingQueue(1024)         P=1 C=1 items=500,000 time=   71ms ops/s=7,042,254
+ArrayBlockingQueue(1024)         P=1 C=1 items=5,000,000 time=  588ms ops/s=8,503,401
+LinkedBlockingQueue(1024)        P=1 C=1 items=500,000 time=   76ms ops/s=6,578,947
+LinkedBlockingQueue(1024)        P=1 C=1 items=5,000,000 time=  612ms ops/s=8,169,935
+SynchronousQueue                 P=1 C=1 items=500,000 time=  188ms ops/s=2,659,574
+SynchronousQueue                 P=1 C=1 items=5,000,000 time= 1664ms ops/s=3,004,808
+PriorityBlockingQueue(1024)      P=1 C=1 items=500,000 time=  134ms ops/s=3,731,343
+PriorityBlockingQueue(1024)      P=1 C=1 items=5,000,000 time= 1749ms ops/s=2,858,776
+-- P=4 C=4 --
+ArrayBlockingQueue(1024)         P=4 C=4 items=500,000 time=   82ms ops/s=6,097,561
+ArrayBlockingQueue(1024)         P=4 C=4 items=5,000,000 time= 1169ms ops/s=4,277,160
+LinkedBlockingQueue(1024)        P=4 C=4 items=500,000 time=   44ms ops/s=11,363,636
+LinkedBlockingQueue(1024)        P=4 C=4 items=5,000,000 time=  410ms ops/s=12,195,122
+SynchronousQueue                 P=4 C=4 items=500,000 time=  139ms ops/s=3,597,122
+SynchronousQueue                 P=4 C=4 items=5,000,000 time= 1223ms ops/s=4,088,307
+PriorityBlockingQueue(1024)      P=4 C=4 items=500,000 time=  353ms ops/s=1,416,431
+PriorityBlockingQueue(1024)      P=4 C=4 items=5,000,000 time= 5527ms ops/s=904,650
+
+== ArrayBlockingQueue fair vs nonfair (4P4C) ==
+fair=false                       P=4 C=4 items=200,000 time=   38ms ops/s=5,263,158
+fair=false                       P=4 C=4 items=2,000,000 time=  376ms ops/s=5,319,149
+fair=true                        P=4 C=4 items=10,000 time=  831ms ops/s=12,034
+fair=true                        P=4 C=4 items=100,000 time= 7732ms ops/s=12,933
+
+== handoff latency: 200,000 round trips ==
+SynchronousQueue         round-trips=200,000 total=229ms per-rt=1,146.8ns
+
+== PriorityBlockingQueue ordering ==
+put 200,000 random ints, take sorted=true, remaining=0
+capacity=1 queue accepted 100,000 puts without blocking: size=100000
