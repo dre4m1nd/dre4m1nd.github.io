@@ -1,0 +1,37 @@
+java=21.0.13.1 vm=OpenJDK 64-Bit Server VM cores=16
+
+== fairness: 8 threads, nonfair 2,000,000 vs fair 200,000 increments ==
+fair=false round=1 time=126ms counter=16000000 ops/s=126,984,127
+fair=false round=2 time=100ms counter=16000000 ops/s=160,000,000
+fair=true  round=1 time=61597ms counter=1600000 ops/s=25,975
+fair=true  round=2 time=61324ms counter=1600000 ops/s=26,091
+headline: nonfair=100ms (160,000,000 ops/s) fair=61324ms (26,091 ops/s) throughput ratio=6132x
+
+== long critical section: 8 threads x 200 iters x 100,000 sqrt ==
+fair=false time=383ms
+fair=true  time=574ms
+headline long critical: nonfair=383ms fair=574ms gap=49.9%
+
+== tryLock(timeout) ==
+tryLock() immediately: ok=false elapsed=0ms
+tryLock(500ms) while held: ok=false elapsed=500ms
+tryLock() after release: ok=true
+
+== interrupt ==
+lockInterruptibly threw InterruptedException after 200ms
+interrupt delivered, waiter alive=false
+synchronized entered after 1403ms (interrupt flag=true)
+synchronized block released 1398ms after interrupt request
+
+== Condition signal vs signalAll ==
+waiters on condition=3
+after signal(): awake=1
+after signalAll(): awake=3
+
+== reentrancy ==
+after 2x lock(): holdCount=2 isLocked=true
+queueLength=1 hasQueuedThread(waiter)=true
+after 1x unlock(): holdCount=1 isLocked=true
+after 2x unlock(): holdCount=0 isLocked=false
+waiter acquired
+unlock without lock: IllegalMonitorStateException
