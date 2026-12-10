@@ -1,0 +1,80 @@
+java=21.0.13.1 vm=OpenJDK 64-Bit Server VM cores=16
+
+== CountDownLatch: 8 个线程同时起跑 ==
+release -> all done: 103ms
+thread start offset: min=219us max=455us spread=236us
+start count after release=0
+-- await(timeout) --
+await(100ms) with count=1: ok=false elapsed=102ms
+after countDown: await(1s)=true count=0
+countDown at zero: count=0
+
+== CyclicBarrier: 3 个线程跑 3 轮 ==
+worker-0 waiting round 1
+worker-1 waiting round 1
+worker-2 waiting round 1
+barrier action run=1 thread=worker-2
+worker-2 passed round 1 index=0
+worker-0 passed round 1 index=2
+worker-1 passed round 1 index=1
+worker-2 waiting round 2
+worker-0 waiting round 2
+worker-1 waiting round 2
+barrier action run=2 thread=worker-1
+worker-1 passed round 2 index=0
+worker-2 passed round 2 index=2
+worker-0 passed round 2 index=1
+worker-1 waiting round 3
+worker-2 waiting round 3
+worker-0 waiting round 3
+barrier action run=3 thread=worker-0
+worker-0 passed round 3 index=0
+worker-1 passed round 3 index=2
+worker-2 passed round 3 index=1
+barrier runs=3 parties=3 broken=false
+-- 超时会打破屏障 --
+first await timed out, barrier is now broken
+second await threw BrokenBarrierException, broken=true
+
+== Semaphore: 2 个许可，8 个任务 ==
+task-1 acquired
+task-0 acquired
+task-2 acquired
+task-3 acquired
+task-4 acquired
+task-5 acquired
+task-6 acquired
+task-7 acquired
+8 tasks finished in 810ms, maxActive=2, permits=2
+-- tryAcquire(timeout) --
+tryAcquire(100ms) with 0 permits: ok=false elapsed=103ms
+after release: tryAcquire=true
+-- release 多于 acquire --
+new Semaphore(2); release(5) -> permits=7
+
+== Phaser: 3 个线程，3 个阶段 ==
+worker-0 phase 0 ready
+worker-2 phase 0 ready
+worker-1 phase 0 ready
+onAdvance phase=0 registered=3
+worker-0 returned phase=1
+worker-0 phase 1 ready
+worker-1 returned phase=1
+worker-1 phase 1 ready
+worker-2 returned phase=1
+worker-2 phase 1 ready
+onAdvance phase=1 registered=3
+worker-2 returned phase=2
+worker-2 phase 2 ready
+worker-0 returned phase=2
+worker-0 phase 2 ready
+worker-1 returned phase=2
+worker-1 phase 2 ready
+onAdvance phase=2 registered=3
+worker-0 returned phase=-2147483645
+worker-1 returned phase=3
+worker-2 returned phase=-2147483645
+terminated=true registered=3
+-- arriveAndDeregister --
+deregister returned phase=0 registered=1
+main advanced to phase=1 registered=1
