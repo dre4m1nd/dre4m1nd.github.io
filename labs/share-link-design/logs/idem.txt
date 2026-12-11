@@ -1,0 +1,6 @@
+== 幂等：50 个并发请求带同一个 requestId ==
+Redis SETNX 成功（真正创建）: 1，key TTL: 600s
+  idem_plain: 成功 50/50，表内 50 行
+ idem_unique: 成功 1/50，表内 1 行
+无唯一索引 + Redis key 丢失: 第一次 True, 第二次 True, 行数 2
+有唯一索引 + Redis key 丢失: 第一次 True, 第二次 False, 行数 1
