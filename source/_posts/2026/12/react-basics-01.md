@@ -1,429 +1,246 @@
 ---
-title: React 入门 01：className、内联样式与 useState，先分清哪些值不该放进 state
-date: 2026-12-11 19:45:00
-description: 用 React 19 + jsdom 把初学最容易被绊住的几个行为跑出来：同一次点击里 setCount(count+1) 调 3 次只 +1，函数式更新才 +3；对象 state 原地改再 set 同一引用，渲染次数停在 1、DOM 停在旧值；派生的 fullName 会跟着变，冗余 state 不会。另附 className、内联样式最终渲染成的 DOM 属性，以及 state 该拆分、提升、派生的判断标准。
+title: React 入门 01：React 生态全景——核心、路由、数据、样式、元框架各管什么
+date: 2026-12-11 19:50:00
+description: React 本身只负责把状态渲染成 UI，路由、数据请求、全局状态、样式、服务端渲染都在社区生态里。这篇把生态分成五层：核心、构建、路由、数据与状态、样式与 UI、元框架，每层回答一个问题，再给四条选型路径和一条学习顺序。看完至少知道什么时候一个 Vite 项目就够，什么时候才需要 Next.js。
 categories:
-  - 技术
+  - 概念
 tags:
   - 专栏
   - React 入门
   - React
-  - useState
+  - Next.js
 cover: /img/2026/12/react-basics-01.jpg
 ---
 
-> 这是「React 入门」专栏的第 1 篇。学 React 的前几个小时，最容易卡在三个「看起来只是写法」的地方：`class` 要写成 `className`、样式要写双大括号、`useState` 设了值页面却没变。
+> 这是「React 入门」专栏的第 1 篇。React 本身很小：`react` + `react-dom` 只负责把状态渲染成 UI。你听到的 React Router、Next.js、Zustand、TanStack Query、Tailwind、shadcn/ui，全都不在 React 包里。
 >
-> 这篇不堆概念，先用 React 19 + jsdom 把行为跑出来：同一次点击里连调 3 次 `setCount(count + 1)`，计数只走到 **1**；换成函数式更新才走到 **3**。对象 state 原地改字段再 set 同一引用，渲染次数停在 **1**、DOM 停在旧值；换一个新对象才更新到 **2** 次。派生的 `fullName` 会跟着 `firstName` 变，冗余存一份的 `fullName` 不会。所有输出都在 `labs/react-basics`，可以照着复现。
+> 生态大不是缺点，但它让初学者很难判断「现在该学哪个」。这篇把 React 生态分成五层，每层只回答一个问题：构建用什么、路由怎么管、数据放哪、样式怎么写、什么时候需要元框架。最后给四条选型路径和一条学习顺序。下一篇再进入代码，讲 `className`、内联样式和 `useState`。
 
 ## 1. 结论先行
 
-| 你看到的现象 | 写法 | 实测结果 |
+| 层 | 回答的问题 | 常见选择 |
 | --- | --- | --- |
-| `class` 不生效 | JSX 用 `className` | 最终 DOM 是 `class="card active"` |
-| 样式写了没反应 | `style={{ backgroundColor: 'rgb(97, 218, 251)', fontSize: 20 }}` | 最终 DOM 是 `style="background-color: rgb(97, 218, 251); font-size: 20px;"` |
-| 连点三次只加一 | `setCount(count + 1)` × 3 | **1** |
-| 函数式更新才对 | `setCount(c => c + 1)` × 3 | **3** |
-| 改了对象页面不动 | 原地改字段，再 set 同一引用 | 渲染次数 **1**，DOM 仍是旧值 |
-| 派生值不同步 | 冗余存一份 `fullName` | 源 state 变了，冗余值仍是旧值 |
+| 构建 | 代码怎么编译、开发服务器怎么跑 | Vite、TypeScript、ESLint |
+| 路由 | URL 和页面组件怎么对应 | React Router、TanStack Router |
+| 数据与状态 | 服务端数据怎么缓存、客户端状态放哪 | TanStack Query / SWR、Zustand / Jotai / Redux Toolkit、Context |
+| 样式与 UI | 样式怎么组织、组件库用不用 | CSS Modules、Tailwind、shadcn/ui + Radix、MUI / Ant Design |
+| 元框架 | 要不要 SSR/RSC、路由和数据要不要一体化 | Next.js、React Router 框架模式、Astro、Expo |
 
-三句话：
+一句话：**React 是「视图层 + 组件模型」，其余都是可替换的零件。** 先学核心，再按问题加零件；不要一上来把整张生态表都装进项目。
 
-1. **`className` 和 `style` 是 JSX 的属性写法问题**：前者是字符串，后者是对象；样式对象的键用 camelCase，数字多数会自动补 `px`。
-2. **`useState` 拿到的是本次渲染的快照**：事件处理函数里的 `count` 不会因为 `setCount` 立刻改变；依赖上一次值时用函数式更新。
-3. **能从 state 算出来的值，不要再存一份 state**；独立变化的值拆开存，需要共享的值提到共同父组件。
+## 2. React 核心给了什么，没给什么
 
-## 2. 先跑一个最小例子
+一个最小 React 组件：
 
-用 Vite 起一个 React 项目：
+```jsx
+export default function App() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button onClick={() => setCount(c => c + 1)}>
+      count: {count}
+    </button>
+  );
+}
+```
+
+`react` 提供的是：
+
+- **组件模型**：UI 是状态的函数，组件可以组合。
+- **JSX**：把结构写在 JavaScript 里，最终编译成 `React.createElement` 调用。
+- **Hooks**：`useState`、`useEffect`、`useContext` 等，让函数组件拥有状态和生命周期能力。
+- **渲染与协调**：状态变化后计算新的 UI，diff 出最小 DOM 更新。
+- **事件系统**：`onClick`、`onChange` 等跨浏览器封装。
+
+它**不提供**：
+
+- 路由（URL → 页面）；
+- 数据请求与缓存；
+- 全局状态管理；
+- 样式方案；
+- 服务端渲染、静态生成、SEO；
+- 表单、国际化、测试工具。
+
+这不是 React 偷懒，而是它把「UI 库」和「应用框架」分开了。代价是：每个应用都要自己选一套零件，或者直接选一个帮你选好的元框架。
+
+## 3. 五层生态地图
+
+### 3.1 构建与语言：Vite 是纯 SPA 的默认起点
 
 ```bash
-npm create vite@latest react-basics -- --template react
-cd react-basics
+npm create vite@latest my-app -- --template react-ts
+cd my-app
 npm install
 npm run dev
 ```
 
-把 `src/App.jsx` 换成：
+Vite 负责：
+
+- 开发服务器与热更新（HMR）；
+- 把 JSX/TypeScript 编译成浏览器能跑的代码；
+- 生产构建、代码分割、静态资源处理。
+
+初学阶段用 Vite 够了：启动快、配置少、概念少。Create React App 已经是过去式，新项目不要从它开始。
+
+TypeScript 不是必须，但强烈建议：组件的 props、API 返回值、事件对象都有类型，重构时能提前发现一半的错误。ESLint/Prettier 负责风格和静态检查，属于工程习惯，不属于 React 核心。
+
+### 3.2 路由：URL 和组件的映射
+
+单页应用只有一个 HTML，页面切换靠前端路由：
 
 ```jsx
-import { useState } from 'react';
-import './App.css';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 export default function App() {
-  const [count, setCount] = useState(0);
-  const [firstName, setFirstName] = useState('Ada');
-  const [lastName, setLastName] = useState('Lovelace');
-
-  // 派生值：每次渲染重新算，不占 state
-  const fullName = `${firstName} ${lastName}`;
-
   return (
-    <div className="card">
-      <h1 style={{ fontSize: 24, color: '#1f2d3d' }}>{fullName}</h1>
-      <p>count: {count}</p>
-      <button
-        className="btn primary"
-        onClick={() => setCount(c => c + 1)}
-      >
-        +1
-      </button>
-      <input
-        value={firstName}
-        onChange={e => setFirstName(e.target.value)}
-      />
-      <input
-        value={lastName}
-        onChange={e => setLastName(e.target.value)}
-      />
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/posts/:id" element={<Post />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 ```
 
-`src/App.css`：
+- **React Router**：最常用的声明式路由，带嵌套路由、loader/action、错误边界等数据 API；新版本也能以「框架模式」接管 SSR。
+- **TanStack Router**：类型安全的路由参数和搜索参数，适合对类型和 URL 状态要求高的项目。
+- **文件路由**：Next.js、React Router 框架模式等按文件目录生成路由，少写配置，但路由规则由框架约定。
 
-```css
-.card {
-  padding: 24px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-}
+路由不只是「切页面」：它还决定数据在哪加载、加载失败怎么展示、URL 参数怎么校验。选路由时先看这三件事，而不是只看 API 顺不顺手。
 
-.btn {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
-}
+### 3.3 数据与状态：先分清服务端状态和客户端状态
 
-.btn.primary {
-  background: #425aef;
-  color: #fff;
-}
-```
+这是 React 初学者最容易混的一层。
 
-这个例子里同时出现了 `className`、内联 `style`、三个 `useState` 和一个派生值。下面逐个拆。
-
-## 3. className 与内联样式
-
-### 3.1 `className` 不是 `class`
-
-JSX 最终会变成 DOM 属性，但 React 用的是 DOM 的属性名：
-
-| HTML | JSX |
-| --- | --- |
-| `class="card"` | `className="card"` |
-| `for="name"` | `htmlFor="name"` |
-| `onclick="..."` | `onClick={...}` |
-| `tabindex="0"` | `tabIndex={0}` |
-| `style="color: red"` | `style={{ color: 'red' }}` |
+| 状态类型 | 例子 | 推荐 |
+| --- | --- | --- |
+| 组件内状态 | 输入框、开关、弹窗 | `useState` / `useReducer` |
+| 跨组件但低频 | 主题、登录用户、语言 | Context |
+| 跨组件且高频 | 购物车、编辑器状态 | Zustand / Jotai / Redux Toolkit |
+| 服务端数据 | 列表、详情、分页 | TanStack Query / SWR |
+| URL 状态 | 搜索词、筛选、页码 | 路由的 search params |
 
-写 `class` 会触发 React 的警告，别依赖它生效。动态类名就是普通字符串拼接：
-
-```jsx
-<button className={`btn ${active ? 'active' : ''}`}>
-  切换
-</button>
-```
+几个原则：
 
-类名适合：静态样式、主题、`:hover`、媒体查询、复用设计系统。它最终落在 DOM 的 `class` 属性上：
-
-```html
-<div id="styled" class="card active" style="background-color: rgb(97, 218, 251); font-size: 20px; padding: 8px 12px;">hi</div>
-```
-
-这是实验里 `className="card active"` + 内联样式渲染出来的真实结果。
-
-### 3.2 内联样式是对象，不是字符串
-
-双大括号不是特殊语法：外层 `{}` 表示「这里开始一个 JS 表达式」，内层 `{}` 是对象字面量。
-
-```jsx
-<div
-  style={{
-    backgroundColor: '#fff',
-    fontSize: 16,
-    marginTop: 8,
-    lineHeight: 1.5,
-  }}
-/>
-```
-
-规则：
-
-- 键用 **camelCase**：`background-color` → `backgroundColor`，`font-size` → `fontSize`。
-- 数字默认补 `px`（`fontSize: 16` → `16px`）；`lineHeight`、`opacity`、`zIndex` 这类无单位属性保持数字。
-- 值可以是字符串（`'1.5rem'`、`'50%'`）或数字。
-- 不能写 `style="color: red"`；JSX 里那是字符串，不是样式对象。
-
-内联样式适合：由数据算出来的值（进度条宽度、根据状态变的颜色）、一次性覆盖。**不适合**把整页样式都塞进去：它没有 `:hover`、媒体查询，复用差，而且每次渲染都会创建新对象。常规做法是 `className` 管静态样式，`style` 只管动态的那一两个值。
-
-## 4. useState：快照、批处理与不可变更新
-
-### 4.1 声明与渲染
-
-```jsx
-const [count, setCount] = useState(0);
-```
-
-数组解构：第一个是本次渲染的值，第二个是更新函数。调用 `setCount` 不会改变当前 `count` 变量，而是**请求 React 用新值重新渲染组件**。重新渲染时，`useState` 返回新值，函数体再跑一遍。
-
-### 4.2 连调三次为什么只加一
-
-```jsx
-function BadCounter() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <button
-      onClick={() => {
-        setCount(count + 1);
-        setCount(count + 1);
-        setCount(count + 1);
-      }}
-    >
-      {count}
-    </button>
-  );
-}
-```
-
-实测点击一次，按钮显示 **1**，不是 3。因为这次渲染里 `count` 一直是 0，三次调用都在说「把 state 设为 1」；React 批处理这些更新，最后只渲染一次。
-
-依赖上一次值时，用函数式更新：
-
-```jsx
-function GoodCounter() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <button
-      onClick={() => {
-        setCount(c => c + 1);
-        setCount(c => c + 1);
-        setCount(c => c + 1);
-      }}
-    >
-      {count}
-    </button>
-  );
-}
-```
-
-实测显示 **3**。`c => c + 1` 拿到的是队列里上一次更新后的值，所以三次能累加。
-
-判断标准很简单：**新值要不要用到旧值？要，就用函数式更新。** 定时器、异步回调、连续点击都容易踩这个坑。
+1. **服务端数据不要默认塞进全局状态库**。请求缓存、重试、去重、失效、分页，TanStack Query/SWR 已经做了；自己用 Redux 管一遍，等于重写一个更差的缓存层。
+2. **Context 不是万能状态库**。它适合低频、范围明确的依赖注入；高频更新会让整棵子树重渲染，这时用 Zustand/Jotai 更合适。
+3. **能用局部 state 就不要提升**。只有两个组件真的需要共享时才提升；提升后通过 props 传值和回调。
+4. **表单单独看**：React Hook Form 负责表单状态和校验，Zod 负责 schema 校验（本站有 Zod 入门），两者经常一起用。
+5. **URL 是状态**：搜索词、筛选条件放进 URL，刷新和分享才能复原；不要再在组件里存一份。
 
-### 4.3 对象和数组：不要原地改
-
-```jsx
-function Form() {
-  const [form, setForm] = useState({ name: 'A' });
+### 3.4 样式与 UI：className 只是最基础的一层
 
-  return (
-    <>
-      <p>{form.name}</p>
+| 方案 | 适合 | 代价 |
+| --- | --- | --- |
+| 普通 CSS / `className` | 小项目、学习 | 全局命名冲突，需要自己约定 |
+| CSS Modules | 组件级作用域，零运行时 | 需要构建支持（Vite/Next 自带） |
+| Tailwind CSS | 快速写样式、设计约束统一 | 类名长，需要团队接受 |
+| CSS-in-JS（styled-components / Emotion） | 样式跟着组件走、动态主题 | 运行时开销、SSR 配置、生态变化 |
+| shadcn/ui + Radix | 想要可改源码的组件 + 无障碍 | 需要自己维护组件代码 |
+| MUI / Ant Design | 后台、表单密集、要现成组件 | 包体积、设计风格被库约束 |
 
-      <button
-        onClick={() => {
-          form.name = 'B';
-          setForm(form);
-        }}
-      >
-        mutate
-      </button>
+没有「唯一正确」的样式方案。判断标准：
 
-      <button onClick={() => setForm({ ...form, name: 'C' })}>
-        replace
-      </button>
-    </>
-  );
-}
-```
+- 团队要不要设计系统？要，Tailwind + shadcn/ui 或组件库。
+- 是否强依赖 SSR？CSS-in-JS 要确认框架支持。
+- 是否只是学习？先用普通 CSS/CSS Modules，把 `className` 和内联样式搞明白（下一篇文章就是这块）。
 
-实测：
+### 3.5 元框架：什么时候需要 Next.js
 
-- 点 `mutate`：渲染次数停在 **1**，DOM 仍然是 `A`。React 用 `Object.is` 比较新旧 state，同一个引用直接跳过渲染；就算渲染了，原地修改也会让「上一次渲染用了什么值」变得不可追踪。
-- 点 `replace`：渲染次数变成 **2**，DOM 更新为 `C`。
+元框架 = React + 路由 + 数据加载 + 构建 + 渲染模式 + 部署约定。
 
-规则：**state 里的对象和数组当只读**。更新时复制出新对象/新数组：
+| 框架 | 主要场景 | 渲染方式 |
+| --- | --- | --- |
+| **Next.js（App Router）** | 全栈 Web、SEO、内容站、电商 | RSC、SSR、SSG、ISR |
+| **React Router（框架模式）** | 想要 Remix 风格的数据加载/SSR | SSR、CSR |
+| **Astro** | 内容为主、少量交互 | 静态 HTML + React islands |
+| **Expo** | 移动端 / React Native | 原生渲染 |
+| **Gatsby** | 老的内容站项目 | SSG（新项目一般不再选） |
 
-```jsx
-// 数组追加
-setItems([...items, newItem]);
+把这几种渲染模式分清：
 
-// 数组删除
-setItems(items.filter(item => item.id !== id));
+- **CSR**：浏览器下载 JS，再渲染。开发简单，首屏和 SEO 较弱；后台系统常用。
+- **SSR**：服务端每次请求生成 HTML。首屏快、SEO 好，但需要服务端和缓存策略。
+- **SSG**：构建时生成 HTML。最快、最便宜，适合内容不常变的页面。
+- **ISR**：静态页面按时间/事件增量再生成，Next.js 的特色。
+- **RSC**：组件在服务端执行，直接把结果序列化给客户端；数据访问可以贴着组件写，客户端 JS 更少。需要框架/构建器支持，不是给 `react` 加个开关就能用。
 
-// 数组里改一项
-setItems(items.map(item =>
-  item.id === id ? { ...item, done: true } : item
-));
+**Next.js 不是「React 的升级版」**。它是一个带取舍的框架：给你路由、SSR/RSC、图片优化、部署约定，也要求你接受它的目录结构、缓存语义和服务器环境。一个纯内部后台用 Vite + React Router 往往更简单。
 
-// 嵌套对象：每一层都要复制
-setUser({
-  ...user,
-  address: { ...user.address, city: 'Shanghai' },
-});
-```
+### 3.6 工具链（五层之外）
 
-### 4.4 几个容易忽略的点
+- **Vitest**：和 Vite 同源的测试运行器，配置少。
+- **React Testing Library**：从用户行为测试组件，不测实现细节。
+- **Playwright**：端到端测试，真实浏览器。
+- **React DevTools**：看组件树、props、state、重渲染原因。
+- **Strict Mode**：开发环境故意双调用，帮你发现副作用问题；不是 bug。
+- **Profiler**：定位慢渲染，先测量再优化。
 
-- `setCount(0)` 时如果 `count` 已经是 0，React 通常会跳过本次渲染（也可能先渲染一次再 bail out）；不要靠「set 了就一定渲染」做副作用。
-- 一次事件里的多个 `setState` 会被批处理，通常只渲染一次；渲染次数不是 set 的次数。
-- 初始化开销大时用惰性初始化：`useState(() => buildInitialState())`，函数只在首次渲染执行。
-- Hook 只能在组件/自定义 Hook 的顶层调用，不能放进 `if`、循环或普通函数里。
+## 4. 四条选型路径
 
-## 5. 派生状态：能算出来的，不要再存
+| 场景 | 推荐 | 理由 |
+| --- | --- | --- |
+| 学习 / 小工具 / 单页 | Vite + React + CSS Modules | 零件最少，先把组件和 state 学透 |
+| 内部后台 / 管理系统 | Vite + React Router + TanStack Query + Ant Design/MUI | CSR 足够，表单和表格生态成熟 |
+| SEO / 内容 / 全栈产品 | Next.js App Router | SSR/SSG/RSC、路由和数据一体化 |
+| 内容站 + 少量交互 | Astro + React islands | 默认零 JS，交互组件按需加载 |
+| 移动端 | Expo / React Native | 复用 React 组件模型，输出原生 |
 
-```jsx
-const [firstName, setFirstName] = useState('Ada');
-const [lastName] = useState('Lovelace');
+一个实用判断：**如果不需要 SEO 和服务端渲染，先别上 Next.js。** 用 Vite 把 React 核心、路由、请求、表单跑一遍，再决定要不要元框架。反过来，如果产品首页必须被搜索引擎收录、需要登录态 SSR 或 Server Actions，直接从 Next.js 开始更省事。
 
-// 派生：每次渲染重新算
-const fullName = `${firstName} ${lastName}`;
-```
+## 5. React 19 带来的生态变化
 
-如果再多存一份：
+React 19 把一些「框架层」的能力往核心推了：
 
-```jsx
-const [fullName, setFullName] = useState('Ada Lovelace');
-```
+- **Server Components（RSC）**：组件可以在服务端运行，数据访问和 UI 放在一起，客户端只接收序列化结果。需要 Next.js 这类框架支持。
+- **Actions**：表单提交、异步更新和 pending/error 状态可以用 `useActionState`、`useFormStatus`、`useOptimistic` 表达，少写一层手动的 loading state。
+- **`use`**：在渲染中读取 Promise 或 Context，配合 Suspense 处理异步。
+- **ref 作为 prop**：函数组件可以直接接收 `ref`，`forwardRef` 不再是所有场景的必需品。
+- **React Compiler**：自动做 memo 化，减少手写 `useMemo`/`useCallback` 的压力；但理解 state 和渲染仍然重要，编译器不能替你设计状态结构。
 
-实测把 `firstName` 改成 `Grace` 后：
+对初学者来说，优先级不变：**先学 JSX、组件、props、state、事件、样式、列表、表单、副作用**，再学 RSC/Actions。核心没打牢，元框架只会把问题藏得更深。
 
-- 派生的 `fullName` 变成 `"Grace Lovelace"`；
-- 冗余的 `fullName` 仍是 `"Ada Lovelace"`，除非你手动同步——而手动同步总有漏掉的分支。
+## 6. React 和 Vue 的生态形状
 
-判断标准：
-
-| 值 | 怎么处理 |
-| --- | --- |
-| 能从 props/state 算出来（全名、总价、过滤后的列表、是否有效） | **渲染时算**，不存 state |
-| 计算很贵（大数组排序/复杂聚合） | 先用 `useMemo` 包起来，仍然不存 state |
-| 用户输入、开关、选中项 | 存 state |
-| 只用于重置组件的标识 | 用 `key`，不要塞进 state |
-
-**不要把 props 复制进 state 当初始值**：
-
-```jsx
-// 只在首次渲染取 props.name；之后 props 变了，state 不会跟着变
-const [name, setName] = useState(props.name);
-```
-
-要么直接用 `props.name`，要么用 `key` 让组件在身份变化时重置：
-
-```jsx
-<Profile key={userId} userId={userId} />
-```
-
-## 6. state 该拆还是该合
-
-这部分就是常说的「拆分 state」和「提升 state」。
-
-### 6.1 按「是否一起变」拆
-
-| 场景 | 建议 |
-| --- | --- |
-| `firstName`、`lastName` 各自输入 | 分开两个 `useState`，更新互不影响 |
-| 地址的 `street`、`city`、`zip` 总是一起提交 | 合成一个对象，减少 set 次数 |
-| 列表和「选中项」 | 分开：列表变不代表选中项变 |
-
-没有绝对标准，判断依据是**更新是否总是一起发生**。一起变就合并，独立变就拆开。
-
-### 6.2 别用多个布尔表达一个状态
-
-```jsx
-// 可能出现 isLoading=true 且 isError=true 的矛盾组合
-const [isLoading, setIsLoading] = useState(false);
-const [isError, setIsError] = useState(false);
-const [isSuccess, setIsSuccess] = useState(false);
-```
-
-换成一个枚举：
-
-```jsx
-const [status, setStatus] = useState('idle');
-// idle | loading | error | success
-```
-
-不可能的状态从一开始就表达不出来，渲染分支也更好写。
-
-### 6.3 提升到共同父组件
-
-两个兄弟组件需要同一份数据时，把 state 放到最近的共同父组件，通过 props 往下传：
-
-```jsx
-function Parent() {
-  const [text, setText] = useState('');
-
-  return (
-    <>
-      <Input value={text} onChange={setText} />
-      <Preview text={text} />
-    </>
-  );
-}
-
-function Input({ value, onChange }) {
-  return (
-    <input
-      value={value}
-      onChange={e => onChange(e.target.value)}
-    />
-  );
-}
-
-function Preview({ text }) {
-  return <p>{text || '还没有输入'}</p>;
-}
-```
-
-`Input` 不再自己存一份，值由父组件统一持有——这就是受控组件。父组件的 state 一变，两个子组件拿到同一份新值，不会出现「输入框和预览不同步」。
-
-## 7. 实验：这些结论是怎么跑出来的
-
-- 环境：Node.js 26.14.0、React / React DOM 19.3.1、jsdom 26.1.0。
-- 脚本用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 JSX 与它等价。
-- 每次点击都用 `act()` 包住，读的是 React 刷新后的真实 DOM。
-
-完整输出：
-
-```text
-== 直接值 vs 函数式更新（一次点击里连调三次）==
-setCount(count + 1) × 3 -> 1
-setCount(c => c + 1) × 3 -> 3
-
-== 对象 state：原地修改 vs 新对象 ==
-mutate 同一引用后: name=A, renders=1
-replace 新对象后: name=C, renders=2
-
-== 派生状态 vs 冗余 state ==
-first 改成 Grace 后: derived="Grace Lovelace", redundant="Ada Lovelace"
-
-== className 与内联样式 ==
-<div id="styled" class="card active" style="background-color: rgb(97, 218, 251); font-size: 20px; padding: 8px 12px;">hi</div>
-```
-
-代码与日志：[labs/react-basics](https://github.com/dre4m1nd/dre4m1nd.github.io/tree/main/labs/react-basics)。
-
-## 8. 初学者 checklist
-
-1. JSX 写 `className`，不写 `class`；`for` 写 `htmlFor`。
-2. 内联样式是对象：`style={{ fontSize: 16 }}`，键用 camelCase。
-3. `useState` 的解构顺序是 `[值, 更新函数]`，不要直接改值。
-4. 新值依赖旧值：`setCount(c => c + 1)`。
-5. 对象/数组更新要复制，不 push、不 splice、不原地赋值。
-6. 能算出来的值不要存 state；贵的计算用 `useMemo`，但仍不存。
-7. 独立变化的值拆开存；总是一起变的值合并。
-8. 用状态枚举代替多个互斥布尔。
-9. 兄弟组件共享的值提升到共同父组件；用 `key` 重置组件身份。
-10. Hook 只在顶层调用，不要放进条件或循环。
+先把形状说清楚，具体对比留到第 3 篇：
+
+| 维度 | React | Vue |
+| --- | --- | --- |
+| 核心定位 | UI 库，路由/状态/构建由社区或元框架补 | 渐进式框架，官方提供 Router、Pinia |
+| 组件写法 | JSX，逻辑和结构在 JS 里 | 单文件组件（SFC），template/script/style 分块 |
+| 状态 | `useState`/Context/社区库 | `ref`/`reactive`/Pinia |
+| 路由 | React Router 等 | Vue Router（官方） |
+| 元框架 | Next.js、React Router、Astro | Nuxt |
+| 选择成本 | 零件多，需要自己做决定 | 默认路径更明确，官方整合度高 |
+
+这不是「谁更强」：React 的自由度高，代价是选型多；Vue 的默认路径清楚，代价是偏离官方方案时资料少。第 3 篇会用同一组维度做对比，重点看响应式模型、模板 vs JSX、状态管理、路由、样式、SSR 和学习/迁移成本。
+
+## 7. 一条学习顺序
+
+1. **核心**：JSX、组件、props、`useState`、事件、`className`/内联样式、列表与 `key`、表单。
+2. **状态组织**：派生 state、拆分/提升 state、`useReducer`、Context。
+3. **副作用**：`useEffect` 的依赖与清理、请求的 loading/error、避免用 effect 同步派生值。
+4. **应用层**：React Router、TanStack Query、错误边界、代码分割。
+5. **元框架**：Next.js App Router、RSC、Server Actions、缓存与部署。
+6. **工程化**：TypeScript、测试、性能分析、CI。
+
+不要按「生态清单」逐个学。每遇到一个问题，再引入解决它的那个零件：需要多页才装路由，需要缓存才装 Query，需要 SEO 才上 Next.js。这样每个依赖都有存在的理由。
+
+## 8. 常见误区
+
+1. **「React 是框架」**：核心是 UI 库；Next.js 才是框架。
+2. **「必须用 Redux」**：局部 state 优先，服务端数据用 Query，真正复杂的跨组件状态才上状态库。
+3. **「useEffect 用来同步所有东西」**：能算的值在渲染时算，effect 只处理外部系统（订阅、DOM、网络）。
+4. **「Next.js 是 React 的升级版」**：它是带 SSR/RSC 取舍的框架，不是所有项目都适合。
+5. **「CSS-in-JS 是唯一方案」**：CSS Modules、Tailwind、组件库都能上生产，看团队和场景。
+6. **「依赖越多越专业」**：每多一个库，就多一份升级、调试和 bundle 成本。
 
 ## 9. 参考
 
-- react.dev：[Adding Interactivity](https://react.dev/learn/adding-interactivity)（state 快照、批处理、更新对象/数组）
-- react.dev：[Managing State](https://react.dev/learn/managing-state)（状态结构、提升、保留与重置）
-- react.dev：[Describing the UI](https://react.dev/learn/describing-the-ui)（JSX、className、样式）
-- MDN：[CSSStyleDeclaration](https://developer.mozilla.org/en-US/docs/Web/API/CSSStyleDeclaration)
-- 实验代码：[labs/react-basics](https://github.com/dre4m1nd/dre4m1nd.github.io/tree/main/labs/react-basics)
+- react.dev：[Start a New React Project](https://react.dev/learn/start-a-new-react-project)
+- react.dev：[React 19](https://react.dev/blog/2024/12/05/react-19)
+- react.dev：[Server Components](https://react.dev/reference/rsc/server-components)
+- [Vite](https://vite.dev/)、[React Router](https://reactrouter.com/)、[TanStack Query](https://tanstack.com/query)
+- [Next.js](https://nextjs.org/)、[Astro](https://astro.build/)、[Expo](https://expo.dev/)
+- 实验代码（第 2 篇配套）：[labs/react-basics](https://github.com/dre4m1nd/dre4m1nd.github.io/tree/main/labs/react-basics)

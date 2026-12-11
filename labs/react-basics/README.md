@@ -1,7 +1,7 @@
 # react-basics-lab
 
-「React 入门 01：className、内联样式与 useState」的可复现实验。
-配套文章：[React 入门 01](/2026/12/react-basics-01/)。
+「React 入门 02：className、内联样式与 useState」的可复现实验。
+配套文章：[React 入门 02](/2026/12/react-basics-02/)。
 
 用 React 19 + jsdom 把四个初学者最常见的疑惑跑成可观测输出：
 
