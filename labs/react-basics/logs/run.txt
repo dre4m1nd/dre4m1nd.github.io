@@ -1,0 +1,17 @@
+
+> react-basics@1.0.0 test
+> node react-basics.js
+
+== 直接值 vs 函数式更新（一次点击里连调三次）==
+setCount(count + 1) × 3 -> 1
+setCount(c => c + 1) × 3 -> 3
+
+== 对象 state：原地修改 vs 新对象 ==
+mutate 同一引用后: name=A, renders=1
+replace 新对象后: name=C, renders=2
+
+== 派生状态 vs 冗余 state ==
+first 改成 Grace 后: derived="Grace Lovelace", redundant="Ada Lovelace"
+
+== className 与内联样式 ==
+<div id="styled" class="card active" style="background-color: rgb(97, 218, 251); font-size: 20px; padding: 8px 12px;">hi</div>

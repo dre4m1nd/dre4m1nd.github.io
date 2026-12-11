@@ -4,7 +4,11 @@ menu:
     隧道: /archives/ || anzhiyu-icon-box-archive
     分类: /categories/ || anzhiyu-icon-shapes
     标签: /tags/ || anzhiyu-icon-tags
-  专栏: /columns/ || fa-regular fa-lightbulb
+  专栏||fa-regular fa-lightbulb:
+    全部专栏: /columns/ || fa-regular fa-lightbulb
+    React 入门: /tags/React-入门/ || fa-brands fa-react
+    Pi 源码解读: /tags/Pi-源码解读/ || fa-solid fa-microchip
+    设计模式: /tags/设计模式/ || fa-solid fa-shapes
 
   # 友链（需要先建 /link/ /fcircle/ /comments/ 页面，否则菜单是死链，先注释）
   # 友链:
