@@ -1,0 +1,14 @@
+== 短路：0 和 0 长度会被渲染出来 ==
+count && ...         -> text="0"
+count > 0 && ...     -> text=""
+items.length && ...  -> text="0"
+items.length > 0 &&  -> text=""
+
+== key 警告 ==
+缺 key 警告: true
+重复 key 警告: true
+唯一 key 警告: false
+
+== 删除第一项后，行 state 跟着谁 ==
+index key: B+2, C+0
+id key:    B+0, C+0

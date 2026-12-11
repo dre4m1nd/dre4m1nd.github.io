@@ -1,0 +1,15 @@
+{
+  "name": "react-lists",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 入门 03：列表 key、条件渲染与短路陷阱",
+  "scripts": {
+    "test": "node lists-conditions.js"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "type": "commonjs"
+}
