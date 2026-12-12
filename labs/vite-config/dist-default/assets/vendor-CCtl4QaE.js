@@ -1,1 +1,0 @@
-var e=`vendor-module`;export{e as t};
