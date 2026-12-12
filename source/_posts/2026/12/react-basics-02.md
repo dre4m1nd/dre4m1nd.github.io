@@ -1,6 +1,6 @@
 ---
 title: React 入门 02：className、内联样式与 useState，先分清哪些值不该放进 state
-date: 2026-12-11 19:45:00
+date: 2026-12-11 19:45:13
 description: 用 React 19 + jsdom 把初学最容易被绊住的几个行为跑出来：同一次点击里 setCount(count+1) 调 3 次只 +1，函数式更新才 +3；对象 state 原地改再 set 同一引用，渲染次数停在 1、DOM 停在旧值；派生的 fullName 会跟着变，冗余 state 不会。另附 className、内联样式最终渲染成的 DOM 属性，以及 state 该拆分、提升、派生的判断标准。
 categories:
   - 技术
@@ -14,7 +14,7 @@ cover: /img/2026/12/react-basics-02.jpg
 
 > 这是「React 入门」专栏的第 2 篇，上一篇是 [React 生态全景](/2026/12/react-basics-01/)。学 React 的前几个小时，最容易卡在三个「看起来只是写法」的地方：`class` 要写成 `className`、样式要写双大括号、`useState` 设了值页面却没变。
 >
-> 这篇不堆概念，先用 React 19 + jsdom 把行为跑出来：同一次点击里连调 3 次 `setCount(count + 1)`，计数只走到 **1**；换成函数式更新才走到 **3**。对象 state 原地改字段再 set 同一引用，渲染次数停在 **1**、DOM 停在旧值；换一个新对象才更新到 **2** 次。派生的 `fullName` 会跟着 `firstName` 变，冗余存一份的 `fullName` 不会。所有输出都在 `labs/react-basics`，可以照着复现。
+> 这篇不堆概念，先用 React 19 + jsdom 把行为跑出来：同一次点击里连调 3 次 `setCount(count + 1)`，计数只走到 **1**；换成函数式更新才走到 **3**。对象 state 原地改字段再 set 同一引用，渲染次数停在 **1**、DOM 停在旧值；换一个新对象才更新到 **2** 次。派生的 `fullName` 会跟着 `firstName` 变，冗余存一份的 `fullName` 不会。所有输出都在 `labs/react-basics`，可以照着复现。下一篇是 [列表 key 与条件渲染](/2026/12/react-basics-03/)。
 
 ## 1. 结论先行
 

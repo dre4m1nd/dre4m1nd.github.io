@@ -8,4 +8,9 @@ comments: false
 
 - [Pi 源码解读](/tags/Pi-源码解读/) —— 8 篇：从 Agent Loop 到终端渲染，逐层拆解 earendil-works/pi 的运行时
 - [设计模式](/tags/设计模式/) —— 3 篇：用 Java 讲清创建型、结构型、行为型共 23 种模式
-- [React 入门](/tags/React-入门/) —— 连载中：从生态全景、`className`/`useState`、列表 key/条件渲染、组件 props/Vue 对比到常用与自定义 Hook，按 react.dev 的学习顺序记录
+- [React 入门](/tags/React-入门/) —— 连载中（tag 页按时间倒序，下面按编号阅读）：
+  1. [生态全景](/2026/12/react-basics-01/)
+  2. [className、内联样式与 useState](/2026/12/react-basics-02/)
+  3. [列表 key 与条件渲染](/2026/12/react-basics-03/)
+  4. [组件封装与 props](/2026/12/react-basics-04/)
+  5. [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)

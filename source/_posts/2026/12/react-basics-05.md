@@ -1,6 +1,6 @@
 ---
 title: React 入门 05：常用 Hook 全解与自定义 Hook——从 useEffect 的清理到 useDebounce
-date: 2026-12-11 19:30:00
+date: 2026-12-12 18:57:59
 description: Hook 不是生命周期别名，而是从组件里抽取状态逻辑的机制。这篇按用途拆 useState/useReducer、useEffect/useLayoutEffect、useContext、useRef、useMemo/useCallback、useTransition/useDeferredValue、useId/useSyncExternalStore，再讲 useEffectEvent 与 React 19 的 Actions。自定义 Hook 部分给 useToggle、useDebounce、useLocalStorage、useFetch、useInterval 的完整代码。React 19 + jsdom 实测：effect 挂载子→父、清理父→子；内联对象依赖 effect 跑 3 次，useMemo 稳定后 1 次；stale closure 连调两次只 +1，函数式更新 +2；useRef 改两次不渲染；Context value 内联消费者渲染 2 次，useMemo + memo 后 1 次；useId 唯一且稳定。
 categories:
   - 技术

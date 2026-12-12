@@ -1,6 +1,6 @@
 ---
 title: React 入门 04：组件封装与 props——和 Vue 组件比，差在哪
-date: 2026-12-11 19:35:00
+date: 2026-12-12 14:19:52
 description: 组件封装不是把 JSX 抽成函数，而是设计 props、children/slots、事件和状态的边界。同一个 Modal 用 React 与 Vue 各写一遍，再用 React 19 + Vue 3.5 实测：函数组件 props 被冻结（改写无效），默认参数只接 undefined（name=null 仍是 null），React 19 的 JSX 路径忽略 defaultProps（实测 undefined）；受控输入同步到 B，非受控 defaultValue 改 prop 后仍停在 A；React.memo 把父组件重渲染时的子渲染从 2 降到 1，但内联对象 props 又把它打回 2。Vue 侧验证 defineProps 默认值、slot、emit、$attrs 与 v-model；另附 children 的默认插槽、Children API 与 Vue slot 映射。
 categories:
   - 技术
@@ -14,7 +14,7 @@ cover: /img/2026/12/component-props.jpg
 
 > 这是「React 入门」专栏的第 4 篇，上一篇是 [列表 key 与条件渲染](/2026/12/react-basics-03/)。组件封装不是「把一段 JSX 抽成函数」那么简单，真正要设计的是边界：哪些数据从 props 进，哪些状态留在组件内部，子内容怎么传，事件怎么出，什么时候需要把 state 提上去。
 >
-> 这篇用同一个 Modal 在 React 和 Vue 各写一遍，再用 React 19.3.1 + Vue 3.5.47 + jsdom 跑几组行为：props 被冻结、默认参数只接 `undefined`、React 19 的 JSX 路径忽略函数组件 `defaultProps`、受控/非受控输入、`React.memo` 的浅比较；Vue 侧验证 `defineProps` 默认值、slot、emit、`$attrs` 和 `v-model`。最后给一张按需求映射的对照表。
+> 这篇用同一个 Modal 在 React 和 Vue 各写一遍，再用 React 19.3.1 + Vue 3.5.47 + jsdom 跑几组行为：props 被冻结、默认参数只接 `undefined`、React 19 的 JSX 路径忽略函数组件 `defaultProps`、受控/非受控输入、`React.memo` 的浅比较；Vue 侧验证 `defineProps` 默认值、slot、emit、`$attrs` 和 `v-model`。最后给一张按需求映射的对照表。下一篇是 [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)。
 
 ## 1. 结论先行
 

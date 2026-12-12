@@ -1,6 +1,6 @@
 ---
 title: React 入门 03：列表 key 与条件渲染——为什么 0 会显示在页面上
-date: 2026-12-11 19:40:00
+date: 2026-12-11 22:27:07
 description: 列表渲染的 key 不是可选装饰：用 index 当 key，删掉第一项后第二项的组件 state 会跟着位置走（实测 B+2）；换成稳定 id 才变成 B+0。条件渲染里 count && <p> 在 count=0 时会把 0 渲染到页面上，必须写成 count > 0 &&；items.length 同理。附 react.dev 关键段落摘录与 React 19 + jsdom 原始输出。
 categories:
   - 技术
@@ -14,7 +14,7 @@ cover: /img/2026/12/react-basics-03.jpg
 
 > 这是「React 入门」专栏的第 3 篇（核心语法第 2 节），上一篇是 [useState 与样式](/2026/12/react-basics-02/)。列表和条件渲染是 React 里最像普通 JavaScript 的两块，也是「看起来对、跑起来错」最多的地方。
 >
-> 这篇把三个行为跑出来：`map` 不给 key 会警告；用 index 当 key，删掉第一项后第二行的组件 state 会继承第一行（实测 `B+2`），换成稳定 id 才是 `B+0`；`count && <p>` 在 `count=0` 时会把 **0** 渲染到页面上，必须写成 `count > 0 &&`。react.dev 的原文段落按主题摘录在文末，没有整篇搬运。
+> 这篇把三个行为跑出来：`map` 不给 key 会警告；用 index 当 key，删掉第一项后第二行的组件 state 会继承第一行（实测 `B+2`），换成稳定 id 才是 `B+0`；`count && <p>` 在 `count=0` 时会把 **0** 渲染到页面上，必须写成 `count > 0 &&`。react.dev 的原文段落按主题摘录在文末，没有整篇搬运。下一篇是 [组件封装与 props](/2026/12/react-basics-04/)。
 
 ## 1. 结论先行
 
