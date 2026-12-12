@@ -1,0 +1,47 @@
+
+> vite-config-lab@1.0.0 test
+> node lab.mjs
+
+== 构建耗时（单次，含配置加载）==
+dev mode:  134ms
+prod mode: 54ms
+base=/blog/: 49ms
+
+== dist-prod 文件 ==
+  1841  assets/big-ZI8-APGQ.svg
+  1065  assets/index-Bh8DHeDM.js
+    67  assets/index-CMWXg3LD.css
+    37  assets/vendor-CCtl4QaE.js
+   479  index.html
+    31  robots.txt
+
+== define / env =="
+prod bundle 含 VITE_APP_NAME: true
+prod bundle 含 __BUILD_CHANNEL__=prod: true
+dev bundle 含 VITE_APP_NAME: true
+dev bundle 含 __BUILD_CHANNEL__=dev: true
+secret 出现在 bundle: false
+alias @/greet.js 构建成功: true
+
+== base=/blog/ 的 index.html 资源路径 ==
+/blog/assets/index-B-Yq0JGJ.js
+/blog/assets/vendor-CCtl4QaE.js
+/blog/assets/index-CMWXg3LD.css
+
+== base=/ 的 index.html 资源路径 ==
+/assets/index-Bh8DHeDM.js
+/assets/vendor-CCtl4QaE.js
+/assets/index-CMWXg3LD.css
+
+== 资源内联（assetsInlineLimit=1024）==
+small.svg 作为文件输出: false
+big.svg 作为文件输出: true
+index JS 里 small.svg 是 data URI: true
+
+== codeSplitting.groups ==
+assets/index-Bh8DHeDM.js (1065 B)
+assets/vendor-CCtl4QaE.js (37 B)
+
+== dev server + proxy ==
+createServer + listen: 41ms
+GET /api/hello?x=1 -> 200 {"url":"/hello?x=1","host":"127.0.0.1:8787"}
