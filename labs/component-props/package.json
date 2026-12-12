@@ -1,0 +1,16 @@
+{
+  "name": "component-props-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 入门 04：组件封装与 props，React/Vue 对照实验",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node props-compare.js"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vue": "^3.5.0"
+  }
+}

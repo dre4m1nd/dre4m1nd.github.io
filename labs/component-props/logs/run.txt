@@ -1,0 +1,23 @@
+== React props 默认值与只读 ==
+未传 name -> "World"
+name=null -> "null"
+name="" -> ""
+函数组件 defaultProps（JSX） -> "undefined"
+defaultProps 警告: false
+props 冻结/改写结果 -> true|allowed|Ada
+
+== 受控 vs 非受控 ==
+controlled input=B, state=B
+uncontrolled input(改 prop 前)=A, input(改 prop 后)=A, prop=B
+
+== React.memo 与 props 身份 ==
+plain 渲染次数: 2
+memo 渲染次数: 1
+memo + 内联对象 props 渲染次数: 2
+
+== Vue 3 props / slots / emits / attrs ==
+默认 size class: modal modal--md from-parent
+默认插槽: body
+具名插槽: footer
+emit close 次数: 1
+v-model 合同: input=B, state=B
