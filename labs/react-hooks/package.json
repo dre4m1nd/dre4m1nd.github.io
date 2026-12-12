@@ -1,0 +1,15 @@
+{
+  "name": "react-hooks-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 入门 05：常用 Hook 与自定义 Hook 实验",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node hooks-lab.js"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

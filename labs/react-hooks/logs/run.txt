@@ -1,0 +1,31 @@
+== effect 顺序与清理 ==
+mount: child1:mount -> child2:mount -> parent:mount
+unmount: parent:cleanup -> child1:cleanup -> child2:cleanup
+
+== 依赖数组 ==
+内联对象 options 的 effect 次数: 3
+useMemo 稳定 options 的 effect 次数: 1
+
+== 闭包 ==
+staleTick × 2 -> 1
+再 functionalTick × 2 -> 3
+
+== useRef ==
+ref 改两次后: renders=1, 显示值=0, ref.current=2
+再改一次 state: renders=2, 显示值=2
+
+== useContext ==
+内联 value: consumer 渲染 2 次
+useMemo value: consumer 渲染 1 次
+
+== layout vs passive ==
+执行顺序: useLayoutEffect -> useEffect
+
+== useId ==
+两个 id: _r_0_ / _r_1_
+唯一: true, 重渲染后稳定: true
+
+== 自定义 Hook ==
+useToggle: true
+useDebounce: 输入 B 后立即=A, 70ms 后=B
+useLocalStorage: state=B, localStorage="B"
