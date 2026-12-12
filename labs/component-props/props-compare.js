@@ -135,6 +135,38 @@ function MemoParent() {
     h(ObjectMemo, { config: { value: 'x' } }));
 }
 
+// 4. children：默认插槽 + Children API + memo 身份
+function SlotDemo({ header, footer, children }) {
+  return h('section', null,
+    header,
+    h('span', { id: 'children-count' }, String(React.Children.count(children))),
+    h('span', { id: 'children-array' }, String(React.Children.toArray(children).length)),
+    h('div', { id: 'children-body' },
+      React.Children.map(children, (child, index) =>
+        h('span', { key: index }, child))),
+    footer);
+}
+
+let onlyError = false;
+try {
+  React.Children.only([h('i'), h('i')]);
+} catch {
+  onlyError = true;
+}
+
+let wrapperRenders = 0;
+const MemoWrapper = React.memo(function MemoWrapper({ children }) {
+  wrapperRenders += 1;
+  return h('div', { id: 'wrapper' }, children);
+});
+
+function ChildrenParent() {
+  const [n, setN] = React.useState(0);
+  return h('div', null,
+    h('button', { id: 'bump-children', onClick: () => setN(x => x + 1) }, `n=${n}`),
+    h(MemoWrapper, null, h('span', { id: 'child-content' }, 'child')));
+}
+
 async function main() {
   // ── React props 默认值与只读 ──
   const greetingRoot = createRoot(container('greeting'));
@@ -207,6 +239,31 @@ async function main() {
   console.log(`memo 渲染次数: ${memoRenders}`);
   console.log(`memo + 内联对象 props 渲染次数: ${objectMemoRenders}`);
   await act(async () => memoRoot.unmount());
+
+  // ── children：默认插槽、Children API、memo 身份 ──
+  const slotsRoot = createRoot(container('slots-root'));
+  await reactRender(slotsRoot, h(SlotDemo, {
+    header: h('h3', { id: 'slot-header' }, 'Header'),
+    footer: h('footer', { id: 'slot-footer' }, 'Footer'),
+  }, h('span', { id: 'slot-a' }, 'A'), h('span', { id: 'slot-b' }, 'B'), 'text'));
+
+  console.log('\n== children 与 Children API ==');
+  console.log(`children count: ${document.getElementById('children-count').textContent}`);
+  console.log(`toArray length: ${document.getElementById('children-array').textContent}`);
+  console.log(`具名 header/footer: ${document.getElementById('slot-header').textContent}/${document.getElementById('slot-footer').textContent}`);
+  console.log(`Children.only(两个元素) 抛错: ${onlyError}`);
+
+  const childrenRoot = createRoot(container('children-root'));
+  await reactRender(childrenRoot, h(ChildrenParent));
+  await act(async () => {
+    document.getElementById('bump-children').dispatchEvent(
+      new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  console.log(`memo wrapper 带 children 的渲染次数: ${wrapperRenders}`);
+  await act(async () => {
+    slotsRoot.unmount();
+    childrenRoot.unmount();
+  });
 
   // ── Vue 3：defaults / slots / emits / attrs / v-model ──
   const VueModal = defineComponent({

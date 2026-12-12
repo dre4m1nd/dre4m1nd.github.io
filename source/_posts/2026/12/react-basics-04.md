@@ -1,7 +1,7 @@
 ---
 title: React 入门 04：组件封装与 props——和 Vue 组件比，差在哪
 date: 2026-12-11 19:35:00
-description: 组件封装不是把 JSX 抽成函数，而是设计 props、children/slots、事件和状态的边界。同一个 Modal 用 React 与 Vue 各写一遍，再用 React 19 + Vue 3.5 实测：函数组件 props 被冻结（改写无效），默认参数只接 undefined（name=null 仍是 null），React 19 的 JSX 路径忽略 defaultProps（实测 undefined）；受控输入同步到 B，非受控 defaultValue 改 prop 后仍停在 A；React.memo 把父组件重渲染时的子渲染从 2 降到 1，但内联对象 props 又把它打回 2。Vue 侧验证 defineProps 默认值、slot、emit、$attrs 与 v-model。
+description: 组件封装不是把 JSX 抽成函数，而是设计 props、children/slots、事件和状态的边界。同一个 Modal 用 React 与 Vue 各写一遍，再用 React 19 + Vue 3.5 实测：函数组件 props 被冻结（改写无效），默认参数只接 undefined（name=null 仍是 null），React 19 的 JSX 路径忽略 defaultProps（实测 undefined）；受控输入同步到 B，非受控 defaultValue 改 prop 后仍停在 A；React.memo 把父组件重渲染时的子渲染从 2 降到 1，但内联对象 props 又把它打回 2。Vue 侧验证 defineProps 默认值、slot、emit、$attrs 与 v-model；另附 children 的默认插槽、Children API 与 Vue slot 映射。
 categories:
   - 技术
 tags:
@@ -168,46 +168,159 @@ function Input({ initialValue }: { initialValue: string }) {
 <Input key={userId} initialValue={user.name} />
 ```
 
-### 2.4 children 与具名区域
+### 2.4 children：默认插槽，也是普通 prop
 
-React 的 children 就是一个普通 prop：
-
-```tsx
-<Card>
-  <p>body</p>
-</Card>
-```
-
-具名区域用独立 prop：
+JSX 的嵌套写法会自动变成 `children` prop：
 
 ```tsx
-<Card
-  header={<h2>Title</h2>}
-  footer={<button>OK</button>}
->
-  <p>body</p>
-</Card>
-```
-
-`children` 还可以是函数（render prop），把内部状态交给调用方：
-
-```tsx
-function Toggle({ children }: { children: (on: boolean) => ReactNode }) {
-  const [on, setOn] = useState(false);
+function Card({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
-    <>
-      <button onClick={() => setOn(v => !v)}>toggle</button>
-      {children(on)}
-    </>
+    <section className="card">
+      <h2>{title}</h2>
+      {children}
+    </section>
   );
 }
 
+<Card title="Profile">
+  <p>body</p>
+</Card>
+```
+
+上面等价于：
+
+```tsx
+<Card title="Profile" children={<p>body</p>} />
+```
+
+`children` 的特殊之处只在 JSX 语法：写在标签中间的内容会自动放进这个 prop。组件内部它就是普通 prop，可以解构、可以继续往下传、也可以完全不用。
+
+类型上：
+
+- **`ReactNode`**：最宽，文本、数字、元素、数组、`null`、布尔、Portal 都算；适合「任意内容」。
+- **`PropsWithChildren<P>`**：给已有 props 自动补上 `children?: ReactNode`。
+- **`ReactElement`**：只接受单个元素；需要严格约束时用 `Children.only` 或自己校验。
+- **函数**：如果 `children` 是函数，那是你自己定义的 render prop，不是 React 的特殊行为，类型要显式写成 `(value: T) => ReactNode`。
+
+#### 多个子节点与 `React.Children`
+
+```tsx
+<Card>
+  <Header />
+  <Body />
+  <Footer />
+</Card>
+```
+
+这时 `children` 可能是一个数组，也可能不是。React 官方把 children 的数据结构称为 **opaque（不透明）**：不要假设它一定是数组，直接 `children.map` 在只有一个子节点时会报错。需要遍历/转换时用 `React.Children`：
+
+| API | 作用 | 注意 |
+| --- | --- | --- |
+| `Children.count(children)` | 统计节点数 | `null`、布尔、字符串、数字、元素都算；数组本身不算，数组里的元素算；不会深入 Fragment/元素的子节点 |
+| `Children.map(children, fn)` | 遍历并转换 | 返回扁平数组；自动把原 key 和返回元素的 key 组合；不深入 Fragment |
+| `Children.forEach(children, fn)` | 只遍历，不返回 | 返回 `undefined`，适合计数/收集 |
+| `Children.toArray(children)` | 转成扁平数组 | 会省略 `null`/`undefined`/布尔；会给元素重新计算 key |
+| `Children.only(children)` | 断言只有一个元素 | 传数组（哪怕只有一个）也会抛错 |
+
+实测：
+
+```text
+children count: 3
+toArray length: 3
+具名 header/footer: Header/Footer
+Children.only(两个元素) 抛错: true
+memo wrapper 带 children 的渲染次数: 2
+```
+
+三个子节点（两个元素 + 一段文本）被 `count` 计为 3；`toArray` 也是 3；`Children.only` 对两个元素按预期抛错。
+
+但 `React.Children` 在业务组件里**不常见，而且容易写出脆弱的代码**（官方文档自己也这么提醒）。更稳的替代方案：
+
+1. **具名 prop 当插槽**：
+
+```tsx
+type CardProps = {
+  header: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+};
+
+function Card({ header, footer, children }: CardProps) {
+  return (
+    <section>
+      {header}
+      <div>{children}</div>
+      {footer != null && <footer>{footer}</footer>}
+    </section>
+  );
+}
+```
+
+2. **数据用数组 prop，不塞进 children**：
+
+```tsx
+<UserList users={users} />
+```
+
+3. **需要子级数据时用 render prop**：
+
+```tsx
 <Toggle>
   {on => <span>{on ? 'ON' : 'OFF'}</span>}
 </Toggle>
 ```
 
-这对应 Vue 的 scoped slot，只是 React 用函数表达。
+#### children 的转发
+
+包装组件通常不需要理解 children，只要原样渲染：
+
+```tsx
+type PanelProps = ComponentProps<'section'>;
+
+function Panel({ children, ...rest }: PanelProps) {
+  return <section {...rest}>{children}</section>;
+}
+```
+
+这样 `Panel` 不会耦合子元素的类型，调用方想放什么就放什么。反过来，如果包装组件需要给每个子元素注入 props，`cloneElement` 是最后手段（官方也标注为不常见、易碎）；优先用 Context 或 render prop。
+
+#### children 与 memo、key
+
+`children` 也是 prop，受同样的身份比较影响：
+
+```tsx
+const Wrapper = React.memo(function Wrapper({ children }) {
+  return <div>{children}</div>;
+});
+
+<Wrapper>
+  <Child />
+</Wrapper>
+```
+
+父组件每次渲染，`<Child />` 都是一个新元素对象，`Wrapper` 的 `children` prop 引用变了，`React.memo` 的浅比较失败，Wrapper 仍会重渲染。实测父组件更新一次后，Wrapper 渲染次数从 1 变成 **2**。这不是 bug：要么接受，要么把 children 元素用 `useMemo` 稳定下来，要么把 Wrapper 拆掉。
+
+children 里的数组元素仍然需要 key；`Children.toArray` 会帮你生成稳定的 key，直接 `children.map` 不会。Fragment 需要 key 时写 `<Fragment key={id}>`。
+
+#### children 的坑
+
+- **`children && ...`**：`children` 可能是 `0` 或空字符串；用 `children != null` 或 `Children.count(children) > 0`（呼应第 3 篇的短路陷阱）。
+- **不要假设类型**：`children` 可能是字符串、数组、Portal；需要元素时用 `isValidElement` 或 `Children.only`。
+- **不要和 `dangerouslySetInnerHTML` 混用**：两者只能选一个。
+- **不要在渲染时改 children**：children 是只读输入；需要注入数据就改 API。
+- **`cloneElement` 不是首选**：它会破坏组件的封装边界，官方建议用 Context / render prop 替代。
+
+Vue 侧的映射：
+
+| React | Vue |
+| --- | --- |
+| `children` | 默认 `<slot />` |
+| `header` / `footer` prop | 具名 slot `<slot name="header" />` |
+| children 函数 | 作用域 slot（scoped slot） |
+| `Children.map` / `count` | 没有直接等价物；父级用 `v-for` 或显式数据 prop |
+| 数组 children 的 `key` | `v-for` 的 `:key` |
+
+Vue 的 slot 在模板层就把「默认 / 具名 / 作用域」分开了，React 则统一成 props 和函数；两者表达力接近，React 更依赖 JavaScript 组合。
 
 ### 2.5 受控与非受控
 
@@ -520,9 +633,16 @@ uncontrolled input(改 prop 前)=A, input(改 prop 后)=A, prop=B
 plain 渲染次数: 2
 memo 渲染次数: 1
 memo + 内联对象 props 渲染次数: 2
+
+== children 与 Children API ==
+children count: 3
+toArray length: 3
+具名 header/footer: Header/Footer
+Children.only(两个元素) 抛错: true
+memo wrapper 带 children 的渲染次数: 2
 ```
 
-`memo` 只做浅比较；内联对象/函数每次都是新引用，优化失效。
+`memo` 只做浅比较；内联对象/函数每次都是新引用，优化失效。children 元素也是新引用，所以带 children 的 memo 包装组件仍会重渲染。
 
 ### 4.2 Vue props / slots / emits / attrs / v-model
 

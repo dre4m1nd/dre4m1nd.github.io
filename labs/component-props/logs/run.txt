@@ -15,6 +15,13 @@ plain 渲染次数: 2
 memo 渲染次数: 1
 memo + 内联对象 props 渲染次数: 2
 
+== children 与 Children API ==
+children count: 3
+toArray length: 3
+具名 header/footer: Header/Footer
+Children.only(两个元素) 抛错: true
+memo wrapper 带 children 的渲染次数: 2
+
 == Vue 3 props / slots / emits / attrs ==
 默认 size class: modal modal--md from-parent
 默认插槽: body
