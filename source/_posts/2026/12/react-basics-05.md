@@ -559,7 +559,14 @@ export function useLocalStorage<T>(key: string, initial: T) {
       return initial;
     }
     const raw = window.localStorage.getItem(key);
-    return raw === null ? initial : JSON.parse(raw) as T;
+    if (raw === null) {
+      return initial;
+    }
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return initial;
+    }
   });
 
   useEffect(() => {
@@ -600,9 +607,13 @@ export function useFetch<T>(url: string): FetchState<T> {
       })
       .then(data => setState({ data, loading: false }))
       .catch(error => {
-        if (error.name !== 'AbortError') {
-          setState({ error, loading: false });
+        if (error instanceof Error && error.name === 'AbortError') {
+          return;
         }
+        setState({
+          error: error instanceof Error ? error : new Error(String(error)),
+          loading: false,
+        });
       });
 
     return () => controller.abort();
