@@ -1,0 +1,18 @@
+== Declarative ==
+首次渲染: loading
+60ms 后: Ada
+组件渲染次数: 2, effect 次数: 1
+
+== Data ==
+首次可见内容: Ada
+loader 次数: 1, 组件渲染次数: 1
+
+== Data ErrorBoundary ==
+错误边界内容: boom
+
+== Data action ==
+action 次数: 1, loader 后内容: updated
+
+== Data redirect ==
+当前路径: /login
+页面内容: login page
