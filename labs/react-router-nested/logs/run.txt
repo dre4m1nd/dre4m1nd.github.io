@@ -1,0 +1,29 @@
+== 路由与嵌套路由 ==
+/users -> index: Users index, nav: idle
+导航中 -> nav: loading, 旧页面仍可见: Users index
+/users/ada -> Ada (params id=ada), nav: idle
+父布局 DOM 复用: true, 根布局 DOM 复用: true
+detail loader 次数: 1
+/missing -> Not Found
+
+== 父子 loader 并行 ==
+事件顺序: parent:start@1ms -> child:start@1ms -> parent:end@60ms -> child:end@60ms
+总耗时: 61ms（串行约 120ms）
+首次可见内容: parent-data + child-data
+父组件渲染次数: 1, 子组件渲染次数: 1
+
+== loader 抛错 ==
+ErrorBoundary 内容: loader failed
+
+== hydrateRoot ==
+SSR HTML: <button id="hydrate-btn">count: 0</button>
+hydrate 前点击: count: 0
+hydrate 后点击: count: 1
+按钮 DOM 节点复用: true
+
+== hydrate 失配 ==
+服务端 HTML: <p id="mismatch">server</p>
+onRecoverableError 次数: 1
+console.error 次数: 0
+回退后的 DOM: client
+recoverable 摘要: Hydration failed because the server rendered text didn't match the client. As a result this tree wil
