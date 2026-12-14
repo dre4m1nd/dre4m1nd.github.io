@@ -5,6 +5,8 @@ description: React Router 8 的三种模式是叠加关系：Declarative 只做�
 categories:
   - 架构
 tags:
+  - 专栏
+  - React 入门
   - React Router
   - React
 cover: /img/2026/12/react-router-modes.jpg
