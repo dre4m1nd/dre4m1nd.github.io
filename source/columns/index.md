@@ -14,3 +14,5 @@ comments: false
   3. [列表 key 与条件渲染](/2026/12/react-basics-03/)
   4. [组件封装与 props](/2026/12/react-basics-04/)
   5. [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)
+  6. [路由、嵌套路由、loader 与 hydrate](/2026/12/react-basics-06/)
+  - 补充：[React Router 三种模式怎么选](/2026/12/react-router-modes/)
