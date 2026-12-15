@@ -17,3 +17,4 @@ comments: false
   6. [React Router 三种模式怎么选](/2026/12/react-router-modes/)
   7. [路由、嵌套路由、loader 与 hydrate](/2026/12/react-basics-06/)
   8. [TanStack Router：文件即路由，类型一路推到底](/2026/12/tanstack-router/)
+  9. [TanStack Query：缓存、失效、竞态与分页](/2026/12/tanstack-query/)

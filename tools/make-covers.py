@@ -41,9 +41,22 @@ CHIP_LINE = (205, 214, 250)
 
 LOGO_DIR = 'tools/logos'
 
-FONT_LATIN_BOLD = ['C:/Windows/Fonts/segoeuib.ttf', 'C:/Windows/Fonts/arialbd.ttf']
-FONT_CN_REG = ['C:/Windows/Fonts/msyh.ttc', 'C:/Windows/Fonts/simhei.ttf']
-FONT_MONO = ['C:/Windows/Fonts/consola.ttf', 'C:/Windows/Fonts/consolab.ttf']
+FONT_LATIN_BOLD = [
+    'C:/Windows/Fonts/segoeuib.ttf', 'C:/Windows/Fonts/arialbd.ttf',
+    '/mnt/c/Windows/Fonts/segoeuib.ttf', '/mnt/c/Windows/Fonts/arialbd.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+]
+FONT_CN_REG = [
+    'C:/Windows/Fonts/msyh.ttc', 'C:/Windows/Fonts/simhei.ttf',
+    '/mnt/c/Windows/Fonts/msyh.ttc', '/mnt/c/Windows/Fonts/simhei.ttf',
+    os.path.expanduser('~/.local/share/fonts/NotoSansSC-Regular.otf'),
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+]
+FONT_MONO = [
+    'C:/Windows/Fonts/consola.ttf', 'C:/Windows/Fonts/consolab.ttf',
+    '/mnt/c/Windows/Fonts/consola.ttf', '/mnt/c/Windows/Fonts/consolab.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
+]
 
 
 def pick(cands, size):
@@ -208,6 +221,9 @@ COVERS = {
     'tanstack-router': dict(logo='tanstack', name='TanStack Router', color=INK,
                             tag='技术 · TypeScript', site='tanstack.com/router',
                             sub='文件即路由，类型一路推到底'),
+    'tanstack-query': dict(logo='tanstack', name='TanStack Query', color=INK,
+                           tag='技术 · TypeScript', site='tanstack.com/query',
+                           sub='缓存、失效、竞态与分页'),
 }
 
 

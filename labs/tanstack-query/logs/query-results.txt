@@ -1,0 +1,58 @@
+
+=== 1. 两个组件同时挂同一 queryKey：发几次请求
+  fetch 调用次数 = 1（期望 1）
+  DOM = A:小明B:小明
+  卸载后重挂，fetch 调用次数 = 2（默认 staleTime=0 → 再取一次）
+
+=== 2. staleTime：读缓存还是重新请求
+  staleTime=0        首次=data=1 重挂=data=2 fetch 次数=2
+  staleTime=2000     首次=data=1 重挂=data=1 fetch 次数=1
+  staleTime=Infinity 首次=data=1 重挂=data=1 fetch 次数=1
+  staleTime=Infinity invalidate 后 fetch 次数=2（>1 说明手动失效仍生效）
+  staleTime=static   invalidate 后 fetch 次数=1（>1 说明手动失效仍生效）
+  卸载前缓存条目数 = 1
+  卸载瞬间缓存条目数 = 1
+  gcTime=100ms、300ms 后缓存条目数 = 0
+
+=== 3. 快速切换 userId：手写 useEffect vs useQuery
+  手写 useEffect（无 abort）最终显示 = user-1（旧请求后到，覆盖了新数据）
+  useQuery（key 带 id）最终显示 = user-2（两个 key 各自一份缓存）
+  缓存里同时存在 = [race-user:1, race-user:2]
+  切回 id=1 立刻显示 = user-1（读缓存，不重新请求）
+
+=== 4. status 与 fetchStatus：isLoading 什么时候是 true + 默认 retry
+  卸载 300ms 后（staleTime=200）缓存条目仍在 = true
+  status=pending fetchStatus=fetching isLoading=true  isFetching=true
+  status=success fetchStatus=idle     isLoading=false isFetching=false
+  status=success fetchStatus=fetching isLoading=false isFetching=true
+  status=success fetchStatus=idle     isLoading=false isFetching=false
+  默认 retry：fetch 调用 4 次，时间戳差 = 0 / 1007 / 3015 / 7022 ms
+  首次失败到页面显示 error 共 7502ms，页面 = error:boom
+  retry:false：fetch 调用 1 次，页面 = error
+
+=== 5. structuralSharing：refetch 返回同样内容，引用与渲染次数
+  structuralSharing 默认开        queryFn 产出 2 个新对象；refetch 后缓存引用相同=true；渲染次数 2→2
+  structuralSharing:false      queryFn 产出 4 个新对象；refetch 后缓存引用相同=false；渲染次数 2→3
+
+=== 6. queryKey：数组/对象 key 怎么比较
+  同数组                    hash 相同 = true
+  数字 1 vs 字符串 "1"        hash 相同 = false
+  对象字段顺序不同               hash 相同 = true
+  新对象同内容                 hash 相同 = true
+  切换筛选条件：fetch 次数 = 2（done, todo），最终 = todo=>数据:todo
+
+=== 7. useMutation：invalidate 与乐观更新
+  初始 = [a,b], GET 次数=1
+  mutate 后（onSuccess invalidate）= [a,b,c], GET 次数=2
+  不 invalidate：后端已加 b，UI = [a]
+  乐观更新：点下立刻 UI = [a,b]
+  服务端返回 500 → 回滚后 UI = [a]
+
+=== 8. 分页：useInfiniteQuery 与 keepPreviousData
+  第 1 页：pages=1 items=[1,2,3] hasNext=true fetchingNext=false
+  第 2 页：pages=2 items=[1,2,3,4,5,6] hasNext=true fetchingNext=false
+  第 3 页：pages=3 items=[1,2,3,4,5,6,7] hasNext=false fetchingNext=false
+  loader 收到的 pageParam = [0, 1, 2]
+  第 1 页加载完成：当前:ab
+  切到第 2 页（还在加载）：旧:ab
+  第 2 页加载完成：当前:cd

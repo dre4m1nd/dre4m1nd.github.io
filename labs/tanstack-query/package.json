@@ -1,0 +1,16 @@
+{
+  "name": "tanstack-query-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 入门 09：TanStack Query 数据请求与缓存实验",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node query-lab.js"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
