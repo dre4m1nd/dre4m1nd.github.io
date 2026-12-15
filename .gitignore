@@ -14,3 +14,6 @@ __pycache__/
 *.pyc
 
 .obsidian/
+labs/**/out/
+labs/**/cp.txt
+labs/**/target/

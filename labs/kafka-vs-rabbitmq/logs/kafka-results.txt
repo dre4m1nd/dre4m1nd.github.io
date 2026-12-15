@@ -1,24 +1,57 @@
-# Kafka 3.9.0 实测（本机 KRaft 单节点，kdata3 那次成功跑通）
-# 环境：JDK 21.0.12.1，kafka-clients 3.9.0，Windows 11
-# 注意：后续重跑时该 broker 的 QuorumController 无法完成 activation，
-#       createTopics / 自动建 topic / deleteRecords 全部超时（CreateTopics 请求
-#       根本没到达 controller），因此只有下面这一段是完整跑通的。
+# Kafka 3.9.0 实测（Linux/WSL2 + Docker 容器 kafka-lab，KRaft 单节点，advertised PLAINTEXT://localhost:9097）
+# 环境：JDK 21.0.13.1、kafka-clients 3.9.0、amqp-client 5.25.0
+# 前面 Windows 原生 broker 跑不通的四项（扇出/吞吐/顺序/offset 早提交）在此环境全部跑通
 
-## 1. 消费完消息还在不在（retention 实验，完整跑通）
-写入 100 条后，log end offset = 100
-group-a 首次消费（earliest）：读到 100 条
-消费完之后 log end offset 仍然 = 100（消息没被删）
-换 group-b 从 earliest 重读：又读到 100 条（一条不少）
-group-a 再读一次（offset 已提交）：读到 0 条
+######## retention ########
+=== 1. 写入 100 条后，log end offset = 100
+  group-a 首次消费（earliest）：读到 100 条
+  消费完之后 log end offset 仍然 = 100（消息没被删）
+  换 group-b 从 earliest 重读：又读到 100 条（一条不少）
+  group-a 再读一次（offset 已提交）：读到 0 条
+######## expire ########
+=== 6. 保留期到期：消息不是被消费掉的，是被删掉的
+  写入 2000 条：end offset = 2000，start offset = 0
+  +2s：start offset = 0，end offset = 2000，从头能读到 2000 条
+  +4s：start offset = 0，end offset = 2000，从头能读到 2000 条
+  +6s：start offset = 2000，end offset = 2000，从头能读到 0 条
+  +8s：start offset = 2000，end offset = 2000，从头能读到 0 条
+  +10s：start offset = 2000，end offset = 2000，从头能读到 0 条
+  +12s：start offset = 2000，end offset = 2000，从头能读到 0 条
+  → start offset 前移 = 老 segment 已删除；消费过的组重读为 0，是因为 offset 而不是因为删
+######## fanout ########
+=== 2. 扇出：1 条消息发给 3 个系统
+  写入 1000 条到 topic lab-fanout-go0q
+  broker 上存储 = 1000 条（只有 1 份）
+  消费组 sys-1 独立读到 1000 条（各读全量，互不影响）
+  消费组 sys-2 独立读到 1000 条（各读全量，互不影响）
+  消费组 sys-3 独立读到 1000 条（各读全量，互不影响）
+  三个系统各拿到 1000 条，broker 存储仍然是 1000 条
+######## throughput ########
+=== 3. 10 万条 1KB 消息：吞吐与攒批延迟
+  acks=all linger=0 batch=16KB       3088 ms      32383 条/秒  31.6 MiB/s  (ack 100000 条, 落盘 100000 条)
+  acks=all linger=5 batch=64KB       1265 ms      79051 条/秒  77.2 MiB/s  (ack 100000 条, 落盘 100000 条)
+  acks=all linger=50 batch=256KB      511 ms     195695 条/秒  191.1 MiB/s  (ack 100000 条, 落盘 100000 条)
+  acks=1  linger=0 batch=16KB        2115 ms      47281 条/秒  46.2 MiB/s  (ack 100000 条, 落盘 100000 条)
+######## order ########
+=== 4. 顺序：同一用户的 3 条事件，多消费者下到达顺序
+  单分区、同一 key 写入：下单 → 支付 → 发货
+  单消费者读到：[下单, 支付, 发货]
+  3 分区、同一 key user-1：三条事件的分区 = {下单=2, 发货=2, 支付=2} → 同一分区，仍有序
+  一个消费者同时读这 3 个分区，读到：[下单, 支付, 发货]
+  3 分区、key = 事件名：写入 30 条，落在分区 {0=9, 1=9, 2=12}（跨 3 个分区）
+  3 个消费者并行读 3 个分区，共收到 30 条，到达顺序 = [ev-1, ev-0, ev-2, ev-4, ev-9, ev-11, ev-8, ev-13, ev-10, ev-14, ev-12, ev-15, ev-17, ev-21, ev-19, ev-22, ev-20, ev-25, ev-23, ev-26, ev-29, ev-3, ev-5, ev-6, ev-7, ev-16, ev-18, ev-24, ev-27, ev-28]
+  相邻两条序号倒退的次数 = 8（分区内有序，跨分区不保证）
+######## commitearly ########
+=== 5. offset 提交早了丢消息
+  拉到 10 条，还没处理就 commitSync()
+  然后进程崩溃（不处理直接退出）
+  用同一个 group 重启后再读：读到 0 条
+  → 这 10 条消息永久丢失（offset 已前进，消息不会重投）
+  对照：处理完 10 条再提交
+  重启后再读：读到 0 条（正确地不重复）
 
-## 未跑通的实验（环境限制，非代码问题）
-- 保留期到期后消息消失：需要删除 segment，Windows 上抛
-  FileSystemException「另一个程序正在使用此文件」→ log dir failed → broker 退出
-- 扇出（3 消费组 vs 3 队列）：依赖 createTopics
-- 吞吐 / 攒批延迟曲线：依赖 createTopics
-- 顺序（多分区）：依赖 createTopics
-- offset 提交早了丢消息：依赖 createTopics
-
-## 结论
-Kafka 侧的「删除语义 vs 保留语义」核心结论已由第 1 项实测证明：
-消费不删消息、换 group 能重读全量、同 group 靠 offset 不重复。
+######## latency ########
+=== 7. 攒批花多少延迟：每 20ms 发一条，量单条 ack 往返
+  linger=0   p50 2ms / p95 3ms / p99 11ms / max 45ms
+  linger=5   p50 7ms / p95 8ms / p99 17ms / max 26ms
+  linger=50  p50 31ms / p95 52ms / p99 61ms / max 69ms

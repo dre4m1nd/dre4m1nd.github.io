@@ -19,6 +19,7 @@ import java.util.*;
  *   3 throughput  —— 10 万条 1KB：吞吐 / p99 / 攒批延迟曲线
  *   4 order       —— 多消费者下的乱序
  *   5 commitearly —— offset 提交早了丢消息
+ *   6 expire      —— 保留期到期，start offset 前移（消息被删，不是被消费）
  */
 public class KafkaLab {
 
@@ -32,6 +33,8 @@ public class KafkaLab {
             case "throughput" -> throughput();
             case "order" -> order();
             case "commitearly" -> commitEarly();
+            case "expire" -> expire();
+            case "latency" -> latency();
             default -> System.out.println("未知实验: " + which);
         }
     }
@@ -57,34 +60,31 @@ public class KafkaLab {
     }
 
     /**
-     * 建 topic。不用 AdminClient.createTopics —— 这台 Windows 单节点上它一直
-     * "Timed out waiting for a node assignment"（CreateTopics 请求根本没到 controller，
-     * 但 broker 注册和 listTopics 都正常）。改用 broker 的自动建 topic：
-     * 向不存在的 topic 发一条消息，broker 按 num.partitions 自动创建。
-     * cfg 非空时才走 AdminClient（本实验只有需要自定义配置时才用）。
+     * 建 topic。统一走 AdminClient.createTopics。
+     * 注意：Windows 原生 broker 上这条路一直超时（CreateTopics 请求到不了 controller，
+     * controller 从未完成 activation），当时的绕法是「向不存在的 topic 发一条消息」触发自动建
+     * ——代价是每个 topic 多一条 __init__ 探针消息，条数会差 1。Linux/Docker 环境下
+     * AdminClient 正常，改用这条路，条数就是干净的 N。
      */
     static void createTopic(String topic, int partitions, Map<String, String> cfg) throws Exception {
-        if (!cfg.isEmpty()) {
-            try (Admin a = admin()) {
-                NewTopic nt = new NewTopic(topic, partitions, (short) 1).configs(cfg);
-                a.createTopics(List.of(nt)).all().get();
-            }
-            return;
+        try (Admin a = admin()) {
+            NewTopic nt = new NewTopic(topic, partitions, (short) 1).configs(cfg);
+            a.createTopics(List.of(nt)).all().get();
         }
-        try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
-            p.send(new ProducerRecord<>(topic, "__init__", "0")).get();
-        }
-        // 自动建 topic 是异步的，等它出现在元数据里
-        for (int i = 0; i < 40; i++) {
-            if (totalMessages(topic) >= 0) break;
-            Thread.sleep(250);
-        }
+        // 元数据同步到客户端有延迟，等它可见
+        for (int i = 0; i < 40 && totalMessages(topic) < 0; i++) Thread.sleep(250);
     }
 
     /** 唯一 topic 名：同一台 broker 上反复跑不冲突，也不用删 topic */
     static String uniq(String base) {
         return base + "-" + Long.toString(System.currentTimeMillis() % 1_000_000, 36);
     }
+
+    // 异步 send 的失败只会走回调；本 lab 的 classpath 上 slf4j 落到 NOP，错误日志看不见。
+    // 所以自己计数，flush 后统一检查，否则「写进去了多少条」这个数字是假的。
+    static final java.util.concurrent.atomic.AtomicLong SEND_FAILS = new java.util.concurrent.atomic.AtomicLong();
+    static final java.util.concurrent.atomic.AtomicLong SEND_OK = new java.util.concurrent.atomic.AtomicLong();
+    static volatile Exception firstSendError;
 
     static KafkaProducer<String, String> producer(String acks, int lingerMs, int batchSize) {
         Map<String, Object> p = new HashMap<>();
@@ -98,6 +98,40 @@ public class KafkaLab {
         return new KafkaProducer<>(p);
     }
 
+    /** 带回调的 send：失败一定被数到，不依赖日志 */
+    static void send(KafkaProducer<String, String> p, String topic, String k, String v) {
+        long t0 = System.nanoTime();
+        p.send(new ProducerRecord<>(topic, k, v), (m, e) -> {
+            if (e == null) { SEND_OK.incrementAndGet(); LAT.add((System.nanoTime() - t0) / 1_000_000); }
+            else {
+                SEND_FAILS.incrementAndGet();
+                if (firstSendError == null) firstSendError = new RuntimeException(e);
+            }
+        });
+    }
+
+    /** 每条消息 send() 到收到 ack 的往返耗时（毫秒），用来量「攒批到底花了多少延迟」 */
+    static final List<Long> LAT = Collections.synchronizedList(new ArrayList<>());
+
+    static String pct(List<Long> sorted, double q) {
+        if (sorted.isEmpty()) return "-";
+        int idx = (int) Math.min(sorted.size() - 1, Math.ceil(q * sorted.size()) - 1);
+        return sorted.get(Math.max(idx, 0)) + "ms";
+    }
+
+    static String latencyLine() {
+        List<Long> s = new ArrayList<>(LAT);
+        Collections.sort(s);
+        return "p50 " + pct(s, 0.50) + " / p99 " + pct(s, 0.99) + " / max " + pct(s, 1.0);
+    }
+
+    /** flush 之后调用：有 send 失败就带着第一条异常抛出 */
+    static void assertNoSendFailures(String where) {
+        if (SEND_FAILS.get() > 0) {
+            throw new IllegalStateException(where + "：有 " + SEND_FAILS.get() + " 条 send 失败", firstSendError);
+        }
+    }
+
     static KafkaConsumer<String, String> consumer(String group, String autoOffsetReset) {
         Map<String, Object> c = new HashMap<>();
         c.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOT);
@@ -109,13 +143,27 @@ public class KafkaLab {
         return new KafkaConsumer<>(c);
     }
 
+    static List<TopicPartition> parts(String topic) {
+        try (KafkaConsumer<String, String> c = consumer("probe-" + System.nanoTime(), "earliest")) {
+            return c.partitionsFor(topic).stream()
+                .map(pi -> new TopicPartition(topic, pi.partition())).toList();
+        }
+    }
+
     /** 读出指定 topic 全部分区的 log end offset 之和 = 消息条数 */
     static long totalMessages(String topic) {
         try (KafkaConsumer<String, String> c = consumer("probe-" + System.nanoTime(), "earliest")) {
-            List<TopicPartition> parts = c.partitionsFor(topic).stream()
-                .map(pi -> new TopicPartition(topic, pi.partition())).toList();
-            Map<TopicPartition, Long> end = c.endOffsets(parts);
+            List<TopicPartition> ps = parts(topic);
+            Map<TopicPartition, Long> end = c.endOffsets(ps);
             return end.values().stream().mapToLong(Long::longValue).sum();
+        }
+    }
+
+    /** 全部分区的 log start offset 之和：segment 被删掉后这个值会前移 */
+    static long startOffset(String topic) {
+        try (KafkaConsumer<String, String> c = consumer("probe-" + System.nanoTime(), "earliest")) {
+            List<TopicPartition> ps = parts(topic);
+            return c.beginningOffsets(ps).values().stream().mapToLong(Long::longValue).sum();
         }
     }
 
@@ -157,9 +205,10 @@ public class KafkaLab {
         int N = 100;
         try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
             for (int i = 0; i < N; i++) {
-                p.send(new ProducerRecord<>(topic, "k" + i, "v" + i));
+                send(p, topic, "k" + i, "v" + i);
             }
             p.flush();
+            assertNoSendFailures("写入阶段");
         }
 
         long end1 = totalMessages(topic);
@@ -189,8 +238,9 @@ public class KafkaLab {
         createTopic(topic, 1);
         int N = 1000;
         try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
-            for (int i = 0; i < N; i++) p.send(new ProducerRecord<>(topic, "k" + i, "v" + i));
+            for (int i = 0; i < N; i++) send(p, topic, "k" + i, "v" + i);
             p.flush();
+            assertNoSendFailures("写入阶段");
         }
         System.out.println("=== 2. 扇出：1 条消息发给 3 个系统");
         System.out.println("  写入 " + N + " 条到 topic " + topic);
@@ -223,15 +273,17 @@ public class KafkaLab {
     static void runThroughput(String label, String acks, int linger, int batch, int N, String payload) throws Exception {
         String topic = uniq("lab-tp-" + acks.replace("all", "A") + "-" + linger);
         createTopic(topic, 1);
+        SEND_OK.set(0); SEND_FAILS.set(0); firstSendError = null; LAT.clear();
         long t0 = System.nanoTime();
         try (KafkaProducer<String, String> p = producer(acks, linger, batch)) {
-            for (int i = 0; i < N; i++) p.send(new ProducerRecord<>(topic, "k" + i, payload));
+            for (int i = 0; i < N; i++) send(p, topic, "k" + i, payload);
             p.flush();
+            assertNoSendFailures("写入阶段");
         }
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        double rate = N * 1000.0 / ms;
-        System.out.printf("  %-32s %6d ms  %9.0f 条/秒  %.1f MB/s%n",
-            label, ms, rate, rate * 1024 / 1024 / 1024 * 1024 / 1024 * 1.0 * 1024 / 1024);
+        double rate = SEND_OK.get() * 1000.0 / ms;
+        System.out.printf("  %-32s %6d ms  %9.0f 条/秒  %.1f MiB/s  ack %d / 落盘 %d 条  %s%n",
+            label, ms, rate, rate * 1024.0 / 1024 / 1024, SEND_OK.get(), totalMessages(topic), latencyLine());
     }
 
     // ── 实验 4：顺序 ──
@@ -243,9 +295,10 @@ public class KafkaLab {
         try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
             // 同一个 key → 同一分区 → 有序
             for (String ev : List.of("下单", "支付", "发货")) {
-                p.send(new ProducerRecord<>(topic, "user-1", ev));
+                send(p, topic, "user-1", ev);
             }
             p.flush();
+            assertNoSendFailures("写入阶段");
         }
         System.out.println("  单分区、同一 key 写入：下单 → 支付 → 发货");
 
@@ -266,14 +319,66 @@ public class KafkaLab {
         // 多分区时同一用户的事件会散到不同分区
         String t2 = uniq("lab-order-3p");
         createTopic(t2, 3);
+        // 3 分区 + 同一 key：实测落到哪个分区、消费顺序如何
+        Map<String, Integer> sameKeyParts = new TreeMap<>();
         try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
             for (String ev : List.of("下单", "支付", "发货")) {
-                p.send(new ProducerRecord<>(t2, "user-1", ev));
+                var meta = p.send(new ProducerRecord<>(t2, "user-1", ev)).get();
+                sameKeyParts.put(ev, meta.partition());
             }
-            p.flush();
         }
-        System.out.println("  3 分区、同一 key：Kafka 按 key 哈希固定分区，同一 key 仍进同一分区 → 仍有序");
-        System.out.println("  （换不同 key 就会散到不同分区，跨分区无全局顺序）");
+        System.out.println("  3 分区、同一 key user-1：三条事件的分区 = " + sameKeyParts
+            + (sameKeyParts.values().stream().distinct().count() == 1 ? " → 同一分区，仍有序" : " → 分散"));
+        List<String> got2 = new ArrayList<>();
+        try (KafkaConsumer<String, String> c = consumer("order-3p-" + System.nanoTime(), "earliest")) {
+            List<TopicPartition> ps = parts(t2);
+            c.assign(ps);
+            c.seekToBeginning(ps);
+            long dl = System.currentTimeMillis() + 4000;
+            while (System.currentTimeMillis() < dl && got2.size() < 3) {
+                for (ConsumerRecord<String, String> r : c.poll(Duration.ofMillis(300))) got2.add(r.value());
+            }
+        }
+        System.out.println("  一个消费者同时读这 3 个分区，读到：" + got2);
+
+        // 3 分区 + key 换成事件名：同一用户的 30 条事件散到不同分区，跨分区没有全局顺序
+        String t3 = uniq("lab-order-3p-k");
+        createTopic(t3, 3);
+        int EV = 30;
+        Map<Integer, Integer> perPart = new TreeMap<>();
+        try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
+            for (int i = 0; i < EV; i++) {
+                var meta = p.send(new ProducerRecord<>(t3, "ev-" + i, "ev-" + i)).get();
+                perPart.merge(meta.partition(), 1, Integer::sum);
+            }
+        }
+        System.out.println("  3 分区、key = 事件名：写入 " + EV + " 条，落在分区 " + perPart
+            + "（跨 " + perPart.size() + " 个分区）");
+        // 三个消费者各占一个分区并行读，看到达顺序
+        List<String> merged = Collections.synchronizedList(new ArrayList<>());
+        List<Thread> ts = new ArrayList<>();
+        for (int pi = 0; pi < 3; pi++) {
+            int pFinal = pi;
+            Thread th = new Thread(() -> {
+                try (KafkaConsumer<String, String> c = consumer("order-multi-" + System.nanoTime(), "earliest")) {
+                    List<TopicPartition> one = List.of(new TopicPartition(t3, pFinal));
+                    c.assign(one);
+                    c.seekToBeginning(one);
+                    long dl = System.currentTimeMillis() + 3000;
+                    while (System.currentTimeMillis() < dl) {
+                        for (ConsumerRecord<String, String> r : c.poll(Duration.ofMillis(200))) merged.add(r.value());
+                    }
+                }
+            });
+            ts.add(th); th.start();
+        }
+        for (Thread th : ts) th.join();
+        int inv = 0;
+        for (int i = 1; i < merged.size(); i++) {
+            if (Integer.parseInt(merged.get(i).substring(3)) < Integer.parseInt(merged.get(i - 1).substring(3))) inv++;
+        }
+        System.out.println("  3 个消费者并行读 3 个分区，共收到 " + merged.size() + " 条，到达顺序 = " + merged);
+        System.out.println("  相邻两条序号倒退的次数 = " + inv + "（分区内有序，跨分区不保证）");
     }
 
     // ── 实验 5：offset 提交早了丢消息 ──
@@ -284,8 +389,9 @@ public class KafkaLab {
         createTopic(topic, 1);
         int N = 10;
         try (KafkaProducer<String, String> p = producer("all", 0, 16384)) {
-            for (int i = 0; i < N; i++) p.send(new ProducerRecord<>(topic, "k" + i, "v" + i));
+            for (int i = 0; i < N; i++) send(p, topic, "k" + i, "v" + i);
             p.flush();
+            assertNoSendFailures("写入阶段");
         }
         String group = "commit-early-" + System.nanoTime();
 
@@ -330,5 +436,66 @@ public class KafkaLab {
         }
         int afterOk = readAll(topic, g2, 4000);
         System.out.println("  重启后再读：读到 " + afterOk + " 条（正确地不重复）");
+    }
+
+    // ── 实验 6：消息什么时候真的消失（retention 到期）──
+
+    static void expire() throws Exception {
+        System.out.println("=== 6. 保留期到期：消息不是被消费掉的，是被删掉的");
+        String topic = uniq("lab-expire");
+        // retention 只在 segment 滚动后清理，所以必须同时调小 segment.bytes / segment.ms。
+        // segment.bytes 不能小于生产端 batch.size（默认 16384），否则整个 batch 被拒：
+        // 实测 segment.bytes=10240 时 2000 条里 1752 条 send 失败，报
+        // RecordBatchTooLargeException「batch larger than the configured segment size」。
+        createTopic(topic, 1, Map.of(
+            "retention.ms", "5000",
+            "segment.ms", "2000",
+            "segment.bytes", "65536",
+            "min.compaction.lag.ms", "0"));
+        int N = 2000;
+        SEND_OK.set(0); SEND_FAILS.set(0); firstSendError = null; LAT.clear();
+        try (KafkaProducer<String, String> p = producer("1", 0, 16384)) {
+            for (int i = 0; i < N; i++) send(p, topic, "k" + i, "v".repeat(60));
+            p.flush();
+            assertNoSendFailures("写入阶段");
+        }
+        System.out.println("  写入 " + SEND_OK.get() + " 条：end offset = " + totalMessages(topic)
+            + "，start offset = " + startOffset(topic));
+        for (int s = 1; s <= 6; s++) {
+            Thread.sleep(2000);
+            System.out.println("  +" + (s * 2) + "s：start offset = " + startOffset(topic)
+                + "，end offset = " + totalMessages(topic)
+                + "，从头能读到 " + readAll(topic, "expire-probe-" + s, 2000) + " 条");
+        }
+        System.out.println("  → start offset 前移 = 老 segment 已删除；消费过的组重读为 0，是因为 offset 而不是因为删");
+    }
+
+    // ── 实验 7：攒批到底花多少延迟（限速发送，排除排队假象）──
+
+    /**
+     * 上一条 throughput 里 p50 有 600ms+，那不是 linger.ms 的代价，是「10 万条一口气灌进去、
+     * 回调按到达顺序排队」的假象。这里改成限速：每 20ms 发一条，批永远填不满，
+     * 每条消息的 ack 延迟就只剩 linger.ms + 一次网络往返。
+     */
+    static void latency() throws Exception {
+        System.out.println("=== 7. 攒批花多少延迟：每 20ms 发一条，量单条 ack 往返");
+        for (int linger : new int[]{0, 5, 50}) {
+            String topic = uniq("lab-lat-" + linger);
+            createTopic(topic, 1);
+            LAT.clear();
+            try (KafkaProducer<String, String> p = producer("1", linger, 16384)) {
+                for (int i = 0; i < 120; i++) {
+                    send(p, topic, "k" + i, "v".repeat(1024));
+                    Thread.sleep(20);
+                }
+                p.flush();
+                assertNoSendFailures("限速写入");
+            }
+            List<Long> s = new ArrayList<>(LAT);
+            Collections.sort(s);
+            System.out.printf("  linger=%-3d p50 %s / p95 %s / p99 %s / max %s%n",
+                linger, pct(s, 0.50), pct(s, 0.95), pct(s, 0.99), pct(s, 1.0));
+        }
+        System.out.println("  → linger.ms 是「这批最多等这么久」：同一条消息可能搭上前一批的尾车，所以 p50 低于 linger 本身");
     }
 }
