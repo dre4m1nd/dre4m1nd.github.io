@@ -1,7 +1,7 @@
 # react-router-nested-lab
 
-「React 入门 06：路由、嵌套路由、loader 与 hydrate」的可复现实验。
-配套文章：[React 入门 06](/2026/12/react-basics-06/)。
+「React 入门 07：路由、嵌套路由、loader 与 hydrate」的可复现实验。
+配套文章：[React 入门 07](/2026/12/react-basics-06/)。
 
 用 React 19.3.1 + React Router 8.5.4 + jsdom 验证四件事：
 

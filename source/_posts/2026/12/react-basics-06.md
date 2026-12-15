@@ -1,5 +1,5 @@
 ---
-title: React 入门 06：路由、嵌套路由、loader 与 hydrate——从 URL 匹配到首屏接管
+title: React 入门 07：路由、嵌套路由、loader 与 hydrate——从 URL 匹配到首屏接管
 date: 2026-12-14 20:29:08
 description: 路由负责把 URL 映射成可渲染的组件树，嵌套路由用父布局 + Outlet + index 路由拼出页面结构，loader 在渲染前并行取数并把旧页面留在 pending 状态，hydrate 则把服务端 HTML 接管成可交互应用。用 React 19.3.1 + React Router 8.5.4 + jsdom 实测：嵌套布局 DOM 节点复用、导航中 useNavigation 为 loading、父子 loader 同时开始总耗时约 61ms 而非 120ms、hydrateRoot 复用按钮节点且事件在 hydrate 后才生效、首屏文本失配触发 onRecoverableError。
 categories:
@@ -12,7 +12,7 @@ tags:
 cover: /img/2026/12/react-routing.jpg
 ---
 
-> 这是「React 入门」专栏的第 6 篇，上一篇是 [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)。昨天的补充篇 [React Router 三种模式怎么选](/2026/12/react-router-modes/) 讲了 Declarative / Data / Framework 三种模式的关系；这篇把视角收到四个最常用的概念：路由、嵌套路由、loader、hydrate。
+> 这是「React 入门」专栏的第 7 篇，上一篇是 [React Router 三种模式怎么选](/2026/12/react-router-modes/)。上一篇讲了 Declarative / Data / Framework 三种模式的关系；这篇把视角收到四个最常用的概念：路由、嵌套路由、loader、hydrate。
 >
 > 一句话串起来：**路由决定「渲染谁」，嵌套路由决定「渲染在父布局的哪里」，loader 决定「渲染前拿到什么数据」，hydrate 决定「首屏服务端 HTML 怎么变成可交互页面」。** 实验用 React 19.3.1 + React Router 8.5.4 + jsdom 跑了一遍，代码在 `labs/react-router-nested`。
 
@@ -480,5 +480,5 @@ export function HydrateFallback() {
 - React Router：[Route Module](https://reactrouter.com/start/framework/route-module)
 - React：[hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot)
 - 本站：[React 入门 05：常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)
-- 本站：[React Router 三种模式怎么选](/2026/12/react-router-modes/)
+- 本站：[React 入门 06：React Router 三种模式怎么选](/2026/12/react-router-modes/)
 - 实验代码与原始输出：[labs/react-router-nested](https://github.com/dre4m1nd/dre4m1nd.github.io/tree/main/labs/react-router-nested)

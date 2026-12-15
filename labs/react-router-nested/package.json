@@ -2,7 +2,7 @@
   "name": "react-router-nested-lab",
   "version": "1.0.0",
   "private": true,
-  "description": "React 入门 06：路由、嵌套路由、loader 与 hydrate 对照实验",
+  "description": "React 入门 07：路由、嵌套路由、loader 与 hydrate 对照实验",
   "type": "commonjs",
   "scripts": {
     "test": "node routing-lab.js"

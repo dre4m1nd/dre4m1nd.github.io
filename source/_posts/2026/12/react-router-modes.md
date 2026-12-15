@@ -1,5 +1,5 @@
 ---
-title: React Router 三种模式怎么选：Declarative、Data、Framework 的优缺点
+title: React 入门 06：React Router 三种模式怎么选——Declarative、Data、Framework 的优缺点
 date: 2026-12-13 20:10:00
 description: React Router 8 的三种模式是叠加关系：Declarative 只做路由匹配，Data 把 loader/action/ErrorBoundary 加进来，Framework 再包一层 Vite 插件、路由模块、类型生成和代码分割。用 React Router 8.5.4 + jsdom 把前两种跑出差异：Declarative 首屏先看到 loading、组件渲染 2 次；Data 的 loader 在渲染前跑完、首屏直接是数据、组件只渲染 1 次；loader 抛错由 ErrorBoundary 接住，action 后自动 revalidate，redirect 直接改路径。最后给按控制权/功能量的选型表和迁移路径。
 categories:
@@ -12,6 +12,8 @@ tags:
 cover: /img/2026/12/react-router-modes.jpg
 ---
 
+> 这是「React 入门」专栏的第 6 篇，上一篇是 [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)。
+>
 > React Router 不是「一个路由器」，而是三种叠加的使用模式：Declarative 只负责 URL → 组件；Data 在路由配置里加 `loader`/`action`/`ErrorBoundary`；Framework 再用 Vite 插件、`routes.ts`、类型生成和代码分割把整套应用结构接过去。
 >
 > 这篇按 React Router 8.5.4 讲清三种模式的边界和代价，并用 jsdom 实测前两种：Declarative 首屏先渲染 loading、组件渲染 2 次；Data 的 loader 在渲染前完成、首屏直接有数据、组件只渲染 1 次；ErrorBoundary、action、redirect 也都跑了一遍。Framework 是构建期能力，本文只按官方文档拆解，不把脚手架差异包装成性能数字。

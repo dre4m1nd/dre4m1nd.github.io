@@ -1,7 +1,7 @@
 # react-router-modes-lab
 
-「React Router 三种模式怎么选」的可复现实验。
-配套文章：[React Router 三种模式怎么选](/2026/12/react-router-modes/)。
+「React 入门 06：React Router 三种模式怎么选」的可复现实验。
+配套文章：[React 入门 06](/2026/12/react-router-modes/)。
 
 用 React Router 8.5.4 + jsdom 对照 Declarative 与 Data 模式：
 
