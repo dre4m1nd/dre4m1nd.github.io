@@ -16,3 +16,4 @@ comments: false
   5. [常用 Hook 与自定义 Hook](/2026/12/react-basics-05/)
   6. [React Router 三种模式怎么选](/2026/12/react-router-modes/)
   7. [路由、嵌套路由、loader 与 hydrate](/2026/12/react-basics-06/)
+  8. [TanStack Router：文件即路由，类型一路推到底](/2026/12/tanstack-router/)

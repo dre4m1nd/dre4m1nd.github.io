@@ -1,0 +1,47 @@
+== 文件路由生成 ==
+routeTree.gen.ts 大小: 4122 字节, 生成路由数: 5
+FileRoutesByPath 键: /, /posts, /files/$, /posts/, /posts/$postId
+
+== 类型检查：合法样本 ==
+tsc --noEmit exit=0, 0 错误
+
+== 类型检查：非法样本（预期报错）==
+tsc exit=1, 报错行数: 5
+experiments/type-errors.tsx(8,13): error TS2820: Type '"/postz"' is not assignable to type '"." | ".." | "/" | "/files/$" | "/posts" | "/posts/$postId"'. Did you mean '"/posts"'?
+experiments/type-errors.tsx(10,8): error TS2741: Property 'params' is missing in type '{ to: "/posts/$postId"; }' but required in type 'MakeRequiredPathParams<RouterCore<Route<Register, any, "/", "/", string, "__root__", undefined, {}, {}, AnyContext, AnyContext, {}, undefined, RootRouteChildren, FileRouteTypes, unknown, unknown, undefined>, "never", false, RouterHistory, Record<...>>, string, "/posts/$postId">'.
+experiments/type-errors.tsx(12,43): error TS2322: Type 'number' is not assignable to type 'string'.
+experiments/type-errors.tsx(14,35): error TS2322: Type 'string' is not assignable to type 'number'.
+experiments/type-errors.tsx(24,21): error TS2339: Property 'page' does not exist on type '{ postId: string; }'.
+
+== 渲染与嵌套路由 ==
+/ -> Home
+/posts/42 -> Post 42, param=42
+首次导航耗时: 86ms（父 loader 与子 loader 各 60ms 并行；串行约 120ms）
+父 loader 耗时: parent-loader-ms=61, 子 loader 耗时: child-loader-ms=70
+/posts/43 -> Post 43, 第二次导航耗时: 64ms
+父布局 DOM 复用: true, 根布局 DOM 复用: true
+父 loader 未重跑: true
+
+== search params 校验（Zod .catch 回退）==
+/posts -> page=1, sort=newest
+/posts?page=3&sort=price -> page=3, sort=price
+/posts?page=abc&sort=hot -> page=1, sort=newest（非法值回退默认）
+
+== 404 与 splat ==
+/missing -> Not Found
+/files/docs/readme.txt -> splat=docs/readme.txt
+
+== 自动代码分割（vite build）==
+
+[autoCodeSplitting: true] JS 文件数: 6, 原始合计: 358.2 KB, gzip 合计: 112.7 KB
+  index-g2oWUTHN.js  356.6 KB (gzip 111.5 KB)
+  posts-CtiDKveQ.js  0.5 KB (gzip 0.3 KB)
+  posts._postId-ueKHE2td.js  0.4 KB (gzip 0.2 KB)
+  posts.index-Cr1erP8Q.js  0.3 KB (gzip 0.2 KB)
+  routes-BmOnMPOj.js  0.3 KB (gzip 0.2 KB)
+  files._-DvPPOFb_.js  0.2 KB (gzip 0.2 KB)
+
+[autoCodeSplitting: false] JS 文件数: 1, 原始合计: 355.2 KB, gzip 合计: 110.9 KB
+  index-nrdUKnhT.js  355.2 KB (gzip 110.9 KB)
+
+全部通过
