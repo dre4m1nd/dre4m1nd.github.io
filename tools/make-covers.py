@@ -205,6 +205,9 @@ COVERS = {
                           name='Web Frameworks', color=BLUE,
                           tag='笔记 · 选型', site='nodejs.org',
                           sub='Express / Koa / Fastify / Hono 怎么选'),
+    'tanstack-router': dict(logo='tanstack', name='TanStack Router', color=INK,
+                            tag='技术 · TypeScript', site='tanstack.com/router',
+                            sub='文件即路由，类型一路推到底'),
 }
 
 
