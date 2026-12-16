@@ -19,12 +19,13 @@ npm install
 npm test
 ```
 
-`react-basics.js` 用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的代码是等价的 JSX。
+`react-basics.ts` 是 TypeScript strict，用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；Node 26 原生剥类型直接跑 `node react-basics.ts`，另用 `npm run typecheck`（`tsc --noEmit`）检查类型；文章里的代码是等价的 TSX。
 
 ## 环境
 
 - Node.js 26.14.0
 - React / React DOM 19.3.1
+- TypeScript 7.0.2（strict，`tsc --noEmit`）
 - jsdom 26.1.0
 - 不是浏览器端 benchmark；只验证状态语义与最终 DOM，数字是渲染次数与文本值。
 

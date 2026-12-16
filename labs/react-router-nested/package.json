@@ -3,14 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "description": "React 入门 07：路由、嵌套路由、loader 与 hydrate 对照实验",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "test": "node routing-lab.js"
+    "test": "node routing-lab.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.4"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   }
 }

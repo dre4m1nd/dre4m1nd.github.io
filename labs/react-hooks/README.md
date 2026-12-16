@@ -21,12 +21,13 @@ npm install
 npm test
 ```
 
-脚本用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 JSX 与它等价。
+`hooks-lab.ts` 是 TypeScript strict，用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；Node 26 原生剥类型直接跑 `node hooks-lab.ts`，`npm run typecheck` 跑 `tsc --noEmit`；文章里的 TSX 与它等价。
 
 ## 环境
 
 - Node.js 26.14.0
 - React / React DOM 19.3.1
+- TypeScript 7.0.2（strict，`tsc --noEmit`）
 - jsdom 26.1.0
 - 闭包实验用模块级 tick 函数直接调用，避免定时器抖动；useDebounce 用 40ms 延迟、70ms 等待。
 

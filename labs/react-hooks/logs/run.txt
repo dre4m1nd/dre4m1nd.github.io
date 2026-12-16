@@ -1,3 +1,7 @@
+
+> react-hooks-lab@1.0.0 test
+> node hooks-lab.ts
+
 == effect 顺序与清理 ==
 mount: child1:mount -> child2:mount -> parent:mount
 unmount: parent:cleanup -> child1:cleanup -> child2:cleanup

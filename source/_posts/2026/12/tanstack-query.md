@@ -43,21 +43,25 @@ cover: /img/2026/12/tanstack-query.jpg
 npm install @tanstack/react-query
 ```
 
-实测版本：`@tanstack/react-query` 5.108.7、`@tanstack/query-core` 5.108.7、React 19.3.1、jsdom 26.1.0、Node 26.14.0。
+实测版本：`@tanstack/react-query` 5.108.7、`@tanstack/query-core` 5.108.7、React 19.3.1、jsdom 26.1.0、Node 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`，脚本 `query-lab.ts`）。
 
 最小接入：一个 `QueryClient`，一层 `QueryClientProvider`，组件里 `useQuery`：
 
-```jsx
+```tsx
 const qc = new QueryClient();
 
 <QueryClientProvider client={qc}>
   <User id={1} />
 </QueryClientProvider>
 
-function User({ id }) {
+interface UserData {
+  name: string;
+}
+
+function User({ id }: { id: number }) {
   const { data, isPending } = useQuery({
     queryKey: ['user', id],
-    queryFn: () => fetch(`/api/users/${id}`).then(r => r.json()),
+    queryFn: () => fetch(`/api/users/${id}`).then(r => r.json() as Promise<UserData>),
   });
   if (isPending) return <span>loading</span>;
   return <span>{data.name}</span>;
@@ -70,10 +74,10 @@ function User({ id }) {
 
 两个组件同时挂载，`queryKey` 都是 `['user', 1]`，`queryFn` 里数调用次数：
 
-```jsx
-function User({ id }) {
+```tsx
+function User({ id }: { id: string }) {
   const { data, isPending } = useQuery({ queryKey: ['user', 1], queryFn });
-  return <span>{id}:{isPending ? 'loading' : data.name}</span>;
+  return <span>{id}:{isPending ? 'loading' : data?.name}</span>;
 }
 // <User id="A" /> 和 <User id="B" /> 同时挂
 ```
@@ -128,11 +132,11 @@ staleTime=static   invalidate 后 fetch 次数=1（>1 说明手动失效仍生�
 
 05 篇的 `useFetch` 用 `AbortController` 处理「旧请求后到」。常见错误是忘了 abort：
 
-```jsx
-function Manual({ id }) {
-  const [data, setData] = useState(null);
+```tsx
+function Manual({ id }: { id: number }) {
+  const [data, setData] = useState<string | null>(null);
   useEffect(() => {
-    fakeFetch(id).then(setData);   // 没 abort，旧响应仍然 setState
+    void fakeFetch(id).then(setData);   // 没 abort，旧响应仍然 setState
   }, [id]);
   return <span>{String(data)}</span>;
 }
@@ -172,8 +176,8 @@ TanStack Query 有两个独立状态字段：`status`（数据本身：`pending`
 **失败重试**：默认 `retry` 是 3，退避从 1 秒开始每次翻倍（最多 30 秒）。一个总是失败的 `queryFn`：
 
 ```
-  默认 retry：fetch 调用 4 次，时间戳差 = 0 / 1007 / 3015 / 7022 ms
-  首次失败到页面显示 error 共 7502ms，页面 = error:boom
+  默认 retry：fetch 调用 4 次，时间戳差 = 0 / 1006 / 3015 / 7024 ms
+  首次失败到页面显示 error 共 7503ms，页面 = error:boom
   retry:false：fetch 调用 1 次，页面 = error
 ```
 
@@ -204,15 +208,20 @@ TanStack Query 有两个独立状态字段：`status`（数据本身：`pending`
 
 **乐观更新**（`onMutate` 先改缓存，`onError` 回滚）：
 
-```jsx
-onMutate: async (text) => {
-  await qc.cancelQueries({ queryKey: ['todos'] });
-  const prev = qc.getQueryData(['todos']);
-  qc.setQueryData(['todos'], [...prev, text]);
-  return { prev };
-},
-onError: (_e, _t, ctx) => qc.setQueryData(['todos'], ctx.prev),
-onSettled: () => qc.invalidateQueries({ queryKey: ['todos'] }),
+```tsx
+useMutation({
+  mutationFn: (text: string) => api.addTodo(text),
+  onMutate: async (text) => {
+    await qc.cancelQueries({ queryKey: ['todos'] });
+    const prev = qc.getQueryData<string[]>(['todos']) ?? [];
+    qc.setQueryData(['todos'], [...prev, text]);
+    return { prev };
+  },
+  onError: (_e, _t, ctx) => {
+    if (ctx) qc.setQueryData(['todos'], ctx.prev);
+  },
+  onSettled: () => qc.invalidateQueries({ queryKey: ['todos'] }),
+});
 ```
 
 ```
@@ -228,13 +237,13 @@ onSettled: () => qc.invalidateQueries({ queryKey: ['todos'] }),
 
 两者不冲突，组合用法是 loader 里 prefetch，组件里 `useQuery` 读缓存：
 
-```jsx
+```tsx
 // 路由 loader：渲染前把数据放进缓存（不阻塞的话就 prefetchQuery）
 loader: ({ params, context: { queryClient } }) =>
   queryClient.ensureQueryData(userQueryOptions(params.id))
 
 // 组件：同一个 key，直接命中缓存
-function User({ id }) {
+function User({ id }: { id: string }) {
   const { data } = useQuery(userQueryOptions(id));
   ...
 }
@@ -246,7 +255,12 @@ function User({ id }) {
 
 `useInfiniteQuery` 用 `getNextPageParam` 从上一页结果里取下一页参数，`data.pages` 是每页结果的数组：
 
-```jsx
+```tsx
+interface PageData {
+  items: number[];
+  next?: number;
+}
+
 const q = useInfiniteQuery({
   queryKey: ['inf'],
   queryFn: ({ pageParam }) => fetchPage(pageParam),   // pageParam 来自 getNextPageParam
@@ -294,7 +308,7 @@ const q = useInfiniteQuery({
 - **`staleTime` 与 `gcTime` 不是一回事**：前者管数据多久算新鲜（默认 0，重挂即重取），后者管无订阅后缓存留多久（默认 5 分钟，100ms 时 300ms 后条目消失）。
 - **`Infinity` 与 `'static'`**：invalidate 时 `Infinity` 仍重取（fetch 2 次），`'static'` 不重取（1 次）。
 - **`status` 与 `fetchStatus` 独立**：`isLoading = isPending && isFetching`，有数据后台刷新时是 `isFetching`。
-- **默认重试 3 次、退避 1/2/4 秒**：一次失败到显示 error 约 7.5 秒（时间戳差 0 / 1007 / 3015 / 7022 ms）。
+- **默认重试 3 次、退避 1/2/4 秒**：一次失败到显示 error 约 7.5 秒（时间戳差 0 / 1006 / 3015 / 7024 ms）。
 - **structuralSharing 默认开**：refetch 返回同样内容时引用不变（渲染 2→2），关掉后变新引用（渲染 2→3）。
 - **改完数据要 invalidate**：不 invalidate 界面停在旧数据；乐观更新在 `onMutate` 改缓存、`onError` 回滚、`onSettled` 对齐。
 - **分页**：`useInfiniteQuery` 靠 `getNextPageParam` 返回 `undefined` 让 `hasNextPage` 归 false（实测三页）；换页用 `placeholderData: keepPreviousData` 保留旧页。

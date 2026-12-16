@@ -3,13 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "description": "React 入门 03：列表 key、条件渲染与短路陷阱",
+  "type": "module",
   "scripts": {
-    "test": "node lists-conditions.js"
+    "test": "node lists-conditions.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "type": "commonjs"
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
 }

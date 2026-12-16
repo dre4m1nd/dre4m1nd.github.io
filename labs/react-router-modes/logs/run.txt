@@ -1,3 +1,7 @@
+
+> react-router-modes-lab@1.0.0 test
+> node modes-lab.ts
+
 == Declarative ==
 首次渲染: loading
 60ms 后: Ada

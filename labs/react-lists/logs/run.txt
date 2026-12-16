@@ -1,3 +1,7 @@
+
+> react-lists@1.0.0 test
+> node lists-conditions.ts
+
 == 短路：0 和 0 长度会被渲染出来 ==
 count && ...         -> text="0"
 count > 0 && ...     -> text=""

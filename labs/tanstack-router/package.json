@@ -7,7 +7,7 @@
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node experiments/run-all.mjs"
+    "test": "node experiments/run-all.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",

@@ -2,17 +2,22 @@
   "name": "react-basics",
   "version": "1.0.0",
   "description": "React 入门 02：useState、className、内联样式与派生状态",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "node react-basics.js"
+    "test": "node react-basics.ts",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   }
 }

@@ -355,6 +355,7 @@ React Router 的功能是叠加的，迁移可以渐进：
 ## 9. 实测环境
 
 - React Router 8.5.4、React / React DOM 19.3.1、jsdom 26.1.0、Node.js 26.14.0。
+- TypeScript 7.0.2（strict，`tsc --noEmit`；脚本 `modes-lab.ts`，Node 原生跑 `.ts`）。
 - Declarative 用 `MemoryRouter` + `Routes`；Data 用 `createMemoryRouter` + `RouterProvider`。
 - 数据请求用 30ms `setTimeout` 模拟；action 用表单 submit 触发；不是浏览器 benchmark，只验证时序与 API 行为。
 - 脚本：[labs/react-router-modes](https://github.com/dre4m1nd/dre4m1nd.github.io/tree/main/labs/react-router-modes)

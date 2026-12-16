@@ -26,8 +26,8 @@
   status=success fetchStatus=idle     isLoading=false isFetching=false
   status=success fetchStatus=fetching isLoading=false isFetching=true
   status=success fetchStatus=idle     isLoading=false isFetching=false
-  默认 retry：fetch 调用 4 次，时间戳差 = 0 / 1007 / 3015 / 7022 ms
-  首次失败到页面显示 error 共 7502ms，页面 = error:boom
+  默认 retry：fetch 调用 4 次，时间戳差 = 0 / 1006 / 3015 / 7024 ms
+  首次失败到页面显示 error 共 7503ms，页面 = error:boom
   retry:false：fetch 调用 1 次，页面 = error
 
 === 5. structuralSharing：refetch 返回同样内容，引用与渲染次数

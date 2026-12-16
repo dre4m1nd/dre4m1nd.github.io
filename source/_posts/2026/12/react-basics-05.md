@@ -685,7 +685,7 @@ export function useDebouncedSearch(query: string) {
 
 ## 13. 实测：Hook 行为摘要
 
-环境：Node.js 26.14.0、React / React DOM 19.3.1、jsdom 26.1.0。完整脚本在 `labs/react-hooks`。
+环境：Node.js 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`）、React / React DOM 19.3.1、jsdom 26.1.0。完整脚本在 `labs/react-hooks`（`hooks-lab.ts`）。
 
 ```text
 == effect 顺序与清理 ==

@@ -1,10 +1,14 @@
+
+> component-props-lab@1.0.0 test
+> node props-compare.ts
+
 == React props 默认值与只读 ==
 未传 name -> "World"
 name=null -> "null"
 name="" -> ""
 函数组件 defaultProps（JSX） -> "undefined"
 defaultProps 警告: false
-props 冻结/改写结果 -> true|allowed|Ada
+props 冻结/改写结果 -> true|TypeError|Ada
 
 == 受控 vs 非受控 ==
 controlled input=B, state=B

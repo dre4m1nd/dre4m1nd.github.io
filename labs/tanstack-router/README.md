@@ -49,4 +49,4 @@ npm run build
 
 ## 原始输出
 
-`logs/run.txt` 是 `node experiments/run-all.mjs` 的完整输出。
+`logs/run.txt` 是 `node experiments/run-all.ts` 的完整输出。

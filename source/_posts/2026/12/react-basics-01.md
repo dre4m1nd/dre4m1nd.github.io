@@ -32,7 +32,9 @@ cover: /img/2026/12/react-basics-01.jpg
 
 一个最小 React 组件：
 
-```jsx
+```tsx
+import { useState } from 'react';
+
 export default function App() {
   const [count, setCount] = useState(0);
 
@@ -88,7 +90,7 @@ TypeScript 不是必须，但强烈建议：组件的 props、API 返回值、�
 
 单页应用只有一个 HTML，页面切换靠前端路由：
 
-```jsx
+```tsx
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 export default function App() {

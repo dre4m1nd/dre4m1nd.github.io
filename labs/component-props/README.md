@@ -21,13 +21,16 @@ npm install
 npm test
 ```
 
-React 部分用 `React.createElement` / `jsx` runtime，Vue 部分用运行时 `defineComponent` + render function（文章里的 Vue 代码是等价的 SFC）。
+`props-compare.ts` 是 TypeScript strict（`npm run typecheck` 跑 `tsc --noEmit`），Node 26 原生剥类型直接跑。React 部分用 `React.createElement` / `jsx` runtime，Vue 部分用运行时 `defineComponent` + render function（文章里的 Vue 代码是等价的 SFC）。
+
+注意：原 CommonJS 脚本是非严格模式，改写冻结的 props 会静默失败（`true|allowed|Ada`）；ESM/TypeScript 模块默认 strict，赋值抛 `TypeError`（`true|TypeError|Ada`）。两种都说明值没改进去。
 
 ## 环境
 
 - Node.js 26.14.0
 - React / React DOM 19.3.1
 - Vue 3.5.47
+- TypeScript 7.0.2（strict，`tsc --noEmit`）
 - jsdom 26.1.0
 - 不是浏览器 benchmark；只验证 props 行为、渲染次数和 DOM 结果。
 

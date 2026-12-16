@@ -36,8 +36,13 @@ cover: /img/2026/12/react-basics-03.jpg
 
 ## 2. 列表渲染：`map` + key
 
-```jsx
-function TodoList({ todos }) {
+```tsx
+interface Todo {
+  id: string;
+  text: string;
+}
+
+function TodoList({ todos }: { todos: Todo[] }) {
   return (
     <ul>
       {todos.map(todo => (
@@ -52,7 +57,7 @@ function TodoList({ todos }) {
 
 `map` 返回一个 React 元素数组，React 会把数组展开渲染。**key 要写在 `map` 返回的最外层元素上**：
 
-```jsx
+```tsx
 // 对：key 在 TodoItem 上
 {todos.map(todo => (
   <TodoItem key={todo.id} todo={todo} />
@@ -87,8 +92,8 @@ React 渲染列表时，会把新旧的子元素按位置和 key 对比：
 
 实验里每一行有自己的计数器：
 
-```jsx
-function Row({ label }) {
+```tsx
+function Row({ label }: { label: string }) {
   const [count, setCount] = useState(0);
 
   return (
@@ -99,7 +104,12 @@ function Row({ label }) {
   );
 }
 
-function List({ items, idKey }) {
+interface Item {
+  id: string;
+  label: string;
+}
+
+function List({ items, idKey }: { items: Item[]; idKey: boolean }) {
   return (
     <ul>
       {items.map((item, index) => (
@@ -128,8 +138,8 @@ function List({ items, idKey }) {
 
 ### 4.1 提前 return
 
-```jsx
-function Greeting({ user }) {
+```tsx
+function Greeting({ user }: { user: { name: string } | null }) {
   if (!user) {
     return <Login />;
   }
@@ -142,7 +152,7 @@ function Greeting({ user }) {
 
 ### 4.2 三元表达式
 
-```jsx
+```tsx
 {isLoading ? <Spinner /> : <UserList users={users} />}
 ```
 
@@ -150,7 +160,7 @@ function Greeting({ user }) {
 
 ### 4.3 逻辑与 `&&`
 
-```jsx
+```tsx
 {count > 0 && <Badge count={count} />}
 ```
 
@@ -160,7 +170,7 @@ function Greeting({ user }) {
 
 JavaScript 的 `&&` 返回的是操作数，不是布尔值：
 
-```js
+```ts
 0 && 'x'        // 0
 2 && 'x'        // 'x'
 '' && 'x'       // ''
@@ -170,7 +180,7 @@ NaN && 'x'      // NaN
 
 React 会忽略 `null`、`undefined`、`true`、`false`，但**数字和字符串会作为文本渲染**。所以：
 
-```jsx
+```tsx
 // count 为 0 时，页面显示一个 0
 {count && <p>有 {count} 条新消息</p>}
 
@@ -189,7 +199,7 @@ items.length > 0 &&  -> text=""
 
 空列表的常见写法也踩同一个坑：
 
-```jsx
+```tsx
 // 空数组时渲染 0，而且没有空状态提示
 {items.length && <List items={items} />}
 
@@ -201,7 +211,7 @@ items.length > 0 &&  -> text=""
 
 几个把左边变成布尔的写法（按语义选）：
 
-```jsx
+```tsx
 {count > 0 && <Badge />}        // 正数
 {count !== 0 && <Badge />}      // 非零，负数也算
 {Boolean(count) && <Badge />}   // 真值判断
@@ -214,8 +224,13 @@ items.length > 0 &&  -> text=""
 
 ## 6. 组合：列表 + 空状态 + loading
 
-```jsx
-function UserList({ users, isLoading }) {
+```tsx
+interface User {
+  id: string;
+  name: string;
+}
+
+function UserList({ users, isLoading }: { users: User[]; isLoading: boolean }) {
   if (isLoading) {
     return <Spinner />;
   }
@@ -267,8 +282,8 @@ react.dev 的 [Rendering Lists](https://react.dev/learn/rendering-lists) 和 [Co
 
 ## 8. 实验：三个行为怎么跑出来
 
-- 环境：Node.js 26.14.0、React / React DOM 19.3.1、jsdom 26.1.0。
-- 用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 JSX 与它等价。
+- 环境：Node.js 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`）、React / React DOM 19.3.1、jsdom 26.1.0。
+- 脚本 `lists-conditions.ts` 用 TypeScript strict + `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 TSX 与它等价。
 - 每次渲染和点击都用 `act()` 包住，读的是 React 刷新后的真实 DOM。
 - key 实验用每一行独立的 `useState` 计数器观察 state 归属；短路实验直接读 `textContent`。
 

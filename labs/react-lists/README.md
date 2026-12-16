@@ -18,12 +18,13 @@ npm install
 npm test
 ```
 
-脚本用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 JSX 与它等价。
+`lists-conditions.ts` 是 TypeScript strict，用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；Node 26 原生剥类型直接跑 `node lists-conditions.ts`，`npm run typecheck` 跑 `tsc --noEmit`；文章里的 TSX 与它等价。
 
 ## 环境
 
 - Node.js 26.14.0
 - React / React DOM 19.3.1
+- TypeScript 7.0.2（strict，`tsc --noEmit`）
 - jsdom 26.1.0
 - 不是浏览器端 benchmark；只验证渲染结果、警告与组件 state 归属。
 

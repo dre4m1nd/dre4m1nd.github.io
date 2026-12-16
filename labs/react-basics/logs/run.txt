@@ -1,6 +1,6 @@
 
 > react-basics@1.0.0 test
-> node react-basics.js
+> node react-basics.ts
 
 == 直接值 vs 函数式更新（一次点击里连调三次）==
 setCount(count + 1) × 3 -> 1

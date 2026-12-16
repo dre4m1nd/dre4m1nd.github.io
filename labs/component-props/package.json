@@ -3,14 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "description": "React 入门 04：组件封装与 props，React/Vue 对照实验",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "test": "node props-compare.js"
+    "test": "node props-compare.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   }
 }

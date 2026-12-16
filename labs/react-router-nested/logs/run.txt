@@ -1,3 +1,7 @@
+
+> react-router-nested-lab@1.0.0 test
+> node routing-lab.ts
+
 == 路由与嵌套路由 ==
 /users -> index: Users index, nav: idle
 导航中 -> nav: loading, 旧页面仍可见: Users index
@@ -7,8 +11,8 @@ detail loader 次数: 1
 /missing -> Not Found
 
 == 父子 loader 并行 ==
-事件顺序: parent:start@1ms -> child:start@1ms -> parent:end@60ms -> child:end@60ms
-总耗时: 61ms（串行约 120ms）
+事件顺序: parent:start@1ms -> child:start@1ms -> parent:end@61ms -> child:end@62ms
+总耗时: 62ms（串行约 120ms）
 首次可见内容: parent-data + child-data
 父组件渲染次数: 1, 子组件渲染次数: 1
 

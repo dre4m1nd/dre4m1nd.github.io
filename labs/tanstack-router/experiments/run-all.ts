@@ -1,21 +1,27 @@
 // 作用：按顺序跑完实验并输出 logs/run.txt 的全部内容
-// 运行：node experiments/run-all.mjs
-import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+// 运行：node experiments/run-all.ts
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 
 const root = process.cwd()
-const bin = (name) => join(root, 'node_modules', '.bin', name)
+const bin = (name: string): string => join(root, 'node_modules', '.bin', name)
 
-function run(label, cmd, args, opts = {}) {
+interface RunResult {
+  label: string
+  status: number | null
+  out: string
+}
+
+function run(label: string, cmd: string, args: string[], opts: SpawnSyncOptions = {}): RunResult {
   const r = spawnSync(cmd, args, { cwd: root, encoding: 'utf8', ...opts })
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim()
   return { label, status: r.status, out }
 }
 
 let failures = 0
-const expectZero = (r) => {
+const expectZero = (r: RunResult): void => {
   if (r.status !== 0) {
     failures++
     console.log(`[FAIL] ${r.label} exit=${r.status}\n${r.out}\n`)
@@ -30,7 +36,7 @@ console.log('== 文件路由生成 ==')
 const treeFile = join(root, 'src/routeTree.gen.ts')
 if (existsSync(treeFile)) {
   const tree = readFileSync(treeFile, 'utf8')
-  const block = tree.match(/interface FileRoutesByPath \{([\s\S]*?)\n  \}/)?.[1] ?? ''
+  const block = tree.match(/interface FileRoutesByPath \{([\s\S]*?)\n {2}\}/)?.[1] ?? ''
   const paths = [...block.matchAll(/^\s*'([^']+)':/gm)].map((m) => m[1])
   console.log(`routeTree.gen.ts 大小: ${tree.length} 字节, 生成路由数: ${paths.length}`)
   console.log(`FileRoutesByPath 键: ${paths.join(', ')}`)
@@ -67,7 +73,13 @@ const noSplit = run('build-nosplit', bin('vite'), ['build', '--outDir', 'dist-no
 })
 expectZero(noSplit)
 
-const listJs = (dir) => {
+interface Asset {
+  file: string
+  raw: number
+  gzip: number
+}
+
+const listJs = (dir: string): Asset[] => {
   const assets = join(root, dir, 'assets')
   if (!existsSync(assets)) return []
   return readdirSync(assets)
@@ -78,14 +90,15 @@ const listJs = (dir) => {
     })
     .sort((a, b) => b.raw - a.raw)
 }
-const fmt = (n) => `${(n / 1024).toFixed(1)} KB`
+const fmt = (n: number): string => `${(n / 1024).toFixed(1)} KB`
 
 console.log('\n== 自动代码分割（vite build）==')
-for (const label of [['dist', 'autoCodeSplitting: true'], ['dist-nosplit', 'autoCodeSplitting: false']]) {
-  const files = listJs(label[0])
+const variants: [string, string][] = [['dist', 'autoCodeSplitting: true'], ['dist-nosplit', 'autoCodeSplitting: false']]
+for (const variant of variants) {
+  const files = listJs(variant[0])
   const totalRaw = files.reduce((n, f) => n + f.raw, 0)
   const totalGzip = files.reduce((n, f) => n + f.gzip, 0)
-  console.log(`\n[${label[1]}] JS 文件数: ${files.length}, 原始合计: ${fmt(totalRaw)}, gzip 合计: ${fmt(totalGzip)}`)
+  console.log(`\n[${variant[1]}] JS 文件数: ${files.length}, 原始合计: ${fmt(totalRaw)}, gzip 合计: ${fmt(totalGzip)}`)
   for (const f of files) console.log(`  ${f.file}  ${fmt(f.raw)} (gzip ${fmt(f.gzip)})`)
 }
 

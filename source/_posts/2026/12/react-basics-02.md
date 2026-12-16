@@ -38,15 +38,15 @@ cover: /img/2026/12/react-basics-02.jpg
 用 Vite 起一个 React 项目：
 
 ```bash
-npm create vite@latest react-basics -- --template react
+npm create vite@latest react-basics -- --template react-ts
 cd react-basics
 npm install
 npm run dev
 ```
 
-把 `src/App.jsx` 换成：
+把 `src/App.tsx` 换成：
 
-```jsx
+```tsx
 import { useState } from 'react';
 import './App.css';
 
@@ -120,7 +120,7 @@ JSX 最终会变成 DOM 属性，但 React 用的是 DOM 的属性名：
 
 写 `class` 会触发 React 的警告，别依赖它生效。动态类名就是普通字符串拼接：
 
-```jsx
+```tsx
 <button className={`btn ${active ? 'active' : ''}`}>
   切换
 </button>
@@ -138,7 +138,7 @@ JSX 最终会变成 DOM 属性，但 React 用的是 DOM 的属性名：
 
 双大括号不是特殊语法：外层 `{}` 表示「这里开始一个 JS 表达式」，内层 `{}` 是对象字面量。
 
-```jsx
+```tsx
 <div
   style={{
     backgroundColor: '#fff',
@@ -162,7 +162,7 @@ JSX 最终会变成 DOM 属性，但 React 用的是 DOM 的属性名：
 
 ### 4.1 声明与渲染
 
-```jsx
+```tsx
 const [count, setCount] = useState(0);
 ```
 
@@ -170,7 +170,7 @@ const [count, setCount] = useState(0);
 
 ### 4.2 连调三次为什么只加一
 
-```jsx
+```tsx
 function BadCounter() {
   const [count, setCount] = useState(0);
 
@@ -192,7 +192,7 @@ function BadCounter() {
 
 依赖上一次值时，用函数式更新：
 
-```jsx
+```tsx
 function GoodCounter() {
   const [count, setCount] = useState(0);
 
@@ -216,7 +216,7 @@ function GoodCounter() {
 
 ### 4.3 对象和数组：不要原地改
 
-```jsx
+```tsx
 function Form() {
   const [form, setForm] = useState({ name: 'A' });
 
@@ -248,7 +248,16 @@ function Form() {
 
 规则：**state 里的对象和数组当只读**。更新时复制出新对象/新数组：
 
-```jsx
+```tsx
+interface Item {
+  id: string;
+  done: boolean;
+}
+interface User {
+  name: string;
+  address: { city: string };
+}
+
 // 数组追加
 setItems([...items, newItem]);
 
@@ -276,7 +285,7 @@ setUser({
 
 ## 5. 派生状态：能算出来的，不要再存
 
-```jsx
+```tsx
 const [firstName, setFirstName] = useState('Ada');
 const [lastName] = useState('Lovelace');
 
@@ -286,7 +295,8 @@ const fullName = `${firstName} ${lastName}`;
 
 如果再多存一份：
 
-```jsx
+```tsx
+// 冗余 state：需要自己手动同步，总有漏掉的分支
 const [fullName, setFullName] = useState('Ada Lovelace');
 ```
 
@@ -306,14 +316,22 @@ const [fullName, setFullName] = useState('Ada Lovelace');
 
 **不要把 props 复制进 state 当初始值**：
 
-```jsx
-// 只在首次渲染取 props.name；之后 props 变了，state 不会跟着变
-const [name, setName] = useState(props.name);
+```tsx
+interface ProfileProps {
+  userId: string;
+  name: string;
+}
+
+function Profile(props: ProfileProps) {
+  // 只在首次渲染取 props.name；之后 props 变了，state 不会跟着变
+  const [name, setName] = useState(props.name);
+  // ...
+}
 ```
 
 要么直接用 `props.name`，要么用 `key` 让组件在身份变化时重置：
 
-```jsx
+```tsx
 <Profile key={userId} userId={userId} />
 ```
 
@@ -333,7 +351,7 @@ const [name, setName] = useState(props.name);
 
 ### 6.2 别用多个布尔表达一个状态
 
-```jsx
+```tsx
 // 可能出现 isLoading=true 且 isError=true 的矛盾组合
 const [isLoading, setIsLoading] = useState(false);
 const [isError, setIsError] = useState(false);
@@ -342,9 +360,9 @@ const [isSuccess, setIsSuccess] = useState(false);
 
 换成一个枚举：
 
-```jsx
-const [status, setStatus] = useState('idle');
-// idle | loading | error | success
+```tsx
+type Status = 'idle' | 'loading' | 'error' | 'success';
+const [status, setStatus] = useState<Status>('idle');
 ```
 
 不可能的状态从一开始就表达不出来，渲染分支也更好写。
@@ -353,7 +371,7 @@ const [status, setStatus] = useState('idle');
 
 两个兄弟组件需要同一份数据时，把 state 放到最近的共同父组件，通过 props 往下传：
 
-```jsx
+```tsx
 function Parent() {
   const [text, setText] = useState('');
 
@@ -365,7 +383,7 @@ function Parent() {
   );
 }
 
-function Input({ value, onChange }) {
+function Input({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <input
       value={value}
@@ -374,7 +392,7 @@ function Input({ value, onChange }) {
   );
 }
 
-function Preview({ text }) {
+function Preview({ text }: { text: string }) {
   return <p>{text || '还没有输入'}</p>;
 }
 ```
@@ -383,8 +401,8 @@ function Preview({ text }) {
 
 ## 7. 实验：这些结论是怎么跑出来的
 
-- 环境：Node.js 26.14.0、React / React DOM 19.3.1、jsdom 26.1.0。
-- 脚本用 `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 JSX 与它等价。
+- 环境：Node.js 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`）、React / React DOM 19.3.1、jsdom 26.1.0。
+- 脚本 `react-basics.ts` 用 TypeScript strict + `React.createElement` 写组件，避免在 Node 里引入 JSX 编译链；文章里的 TSX 与它等价。
 - 每次点击都用 `act()` 包住，读的是 React 刷新后的真实 DOM。
 
 完整输出：

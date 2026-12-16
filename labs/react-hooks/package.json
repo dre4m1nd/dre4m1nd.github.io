@@ -3,13 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "description": "React 入门 05：常用 Hook 与自定义 Hook 实验",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "test": "node hooks-lab.js"
+    "test": "node hooks-lab.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   }
 }

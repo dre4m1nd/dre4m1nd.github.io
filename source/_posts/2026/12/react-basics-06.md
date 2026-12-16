@@ -1,7 +1,7 @@
 ---
 title: React 入门 07：路由、嵌套路由、loader 与 hydrate——从 URL 匹配到首屏接管
 date: 2026-12-14 20:29:08
-description: 路由负责把 URL 映射成可渲染的组件树，嵌套路由用父布局 + Outlet + index 路由拼出页面结构，loader 在渲染前并行取数并把旧页面留在 pending 状态，hydrate 则把服务端 HTML 接管成可交互应用。用 React 19.3.1 + React Router 8.5.4 + jsdom 实测：嵌套布局 DOM 节点复用、导航中 useNavigation 为 loading、父子 loader 同时开始总耗时约 61ms 而非 120ms、hydrateRoot 复用按钮节点且事件在 hydrate 后才生效、首屏文本失配触发 onRecoverableError。
+description: 路由负责把 URL 映射成可渲染的组件树，嵌套路由用父布局 + Outlet + index 路由拼出页面结构，loader 在渲染前并行取数并把旧页面留在 pending 状态，hydrate 则把服务端 HTML 接管成可交互应用。用 React 19.3.1 + React Router 8.5.4 + jsdom 实测：嵌套布局 DOM 节点复用、导航中 useNavigation 为 loading、父子 loader 同时开始总耗时约 62ms 而非 120ms、hydrateRoot 复用按钮节点且事件在 hydrate 后才生效、首屏文本失配触发 onRecoverableError。
 categories:
   - 技术
 tags:
@@ -22,7 +22,7 @@ cover: /img/2026/12/react-routing.jpg
 | --- | --- | --- | --- |
 | 路由 | URL 对应哪个页面组件 | `createBrowserRouter`、`RouterProvider`、`useParams` | `/users/ada` 匹配到详情组件，`params.id === "ada"` |
 | 嵌套路由 | 子页面渲染在父布局的哪里 | `children`、`<Outlet />`、`index: true` | 从 `/users` 切到 `/users/ada`，父布局和根布局 DOM 节点都复用 |
-| loader | 渲染前怎么拿到数据、导航时怎么等待 | `loader`、`useLoaderData`、`useNavigation` | 父子 loader 同时开始，总耗时约 61ms（串行约 120ms）；导航中旧页面仍可见，`nav=loading` |
+| loader | 渲染前怎么拿到数据、导航时怎么等待 | `loader`、`useLoaderData`、`useNavigation` | 父子 loader 同时开始，总耗时约 62ms（串行约 120ms）；导航中旧页面仍可见，`nav=loading` |
 | hydrate | 服务端 HTML 怎么接管成可交互 | `hydrateRoot`、`clientLoader.hydrate`、`HydrateFallback` | 按钮 DOM 节点复用；hydrate 前点击无效，hydrate 后点击计数从 0 变 1；首屏不一致触发 `onRecoverableError` |
 
 三条原则：
@@ -242,13 +242,13 @@ const router = createMemoryRouter([
 实测事件顺序和耗时：
 
 ```text
-事件顺序: parent:start@1ms -> child:start@1ms -> parent:end@60ms -> child:end@60ms
-总耗时: 61ms（串行约 120ms）
+事件顺序: parent:start@1ms -> child:start@1ms -> parent:end@61ms -> child:end@62ms
+总耗时: 62ms（串行约 120ms）
 首次可见内容: parent-data + child-data
 父组件渲染次数: 1, 子组件渲染次数: 1
 ```
 
-如果写成「父组件挂载后再请求子数据」的瀑布流，60ms + 60ms 至少 120ms；React Router 把父子 loader 放在同一轮并行执行，总耗时约 61ms。并且组件只在数据准备好后渲染 1 次，不会先渲染一个 loading 状态再渲染数据。
+如果写成「父组件挂载后再请求子数据」的瀑布流，60ms + 60ms 至少 120ms；React Router 把父子 loader 放在同一轮并行执行，总耗时约 62ms。并且组件只在数据准备好后渲染 1 次，不会先渲染一个 loading 状态再渲染数据。
 
 ### 4.4. 导航 pending：旧页面留着，新页面等数据
 
@@ -456,7 +456,8 @@ export function HydrateFallback() {
 
 ## 8. 实测环境
 
-- Node.js 26.14.0、React / React DOM 19.3.1、React Router 8.5.4、jsdom 26.1.0。
+- Node.js 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`）、React / React DOM 19.3.1、React Router 8.5.4、jsdom 26.1.0。
+- 脚本 `routing-lab.ts` 用 TypeScript strict，Node 原生跑 `.ts`。
 - 路由实验用 `createMemoryRouter` + `RouterProvider` 在 jsdom 中模拟 `/users`、`/users/ada`、`/missing`，用 `useNavigation` 观察 pending 状态，用 DOM 节点引用对比验证布局复用。
 - loader 实验：父路由和 index 子路由的 loader 各 `await sleep(60)`，记录开始/结束时间，验证并行。
 - hydrate 实验：用 `renderToString` 生成 HTML 后交给 `hydrateRoot`，分别验证 hydrate 前无事件、hydrate 后事件生效、DOM 节点复用，以及服务端 `server` / 客户端 `client` 失配时触发 `onRecoverableError`。

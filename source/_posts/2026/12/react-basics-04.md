@@ -147,10 +147,10 @@ React 19 移除了函数组件的 `defaultProps`（JSX 路径实测直接得到 
 实测 React 19 开发环境下：
 
 ```text
-props 冻结/改写结果 -> true|allowed|Ada
+props 冻结/改写结果 -> true|TypeError|Ada
 ```
 
-`Object.isFrozen(props)` 为 `true`，子组件里 `props.name = 'changed'` 不会改变值（非严格模式静默失败，严格模式抛 `TypeError`）。props 是父级传下来的快照，改它不会通知任何人。
+`Object.isFrozen(props)` 为 `true`，子组件里 `props.name = 'changed'` 不会改变值（非严格模式静默失败，ESM / TypeScript 模块默认严格模式，赋值抛 `TypeError`）。props 是父级传下来的快照，改它不会通知任何人。
 
 另一个常见错误是把 props 复制进 state：
 
@@ -602,7 +602,7 @@ defineExpose({ focus });
 
 ## 4. 实测：两种封装的行为对照
 
-环境：Node.js 26.14.0、React / React DOM 19.3.1、Vue 3.5.47、jsdom 26.1.0。完整脚本在 `labs/component-props`。
+环境：Node.js 26.14.0、TypeScript 7.0.2（strict，`tsc --noEmit`）、React / React DOM 19.3.1、Vue 3.5.47、jsdom 26.1.0。完整脚本在 `labs/component-props`（`props-compare.ts`，ESM/TS 模块默认严格模式）。
 
 ### 4.1 React props
 
@@ -613,12 +613,12 @@ name=null -> "null"
 name="" -> ""
 函数组件 defaultProps（JSX） -> "undefined"
 defaultProps 警告: false
-props 冻结/改写结果 -> true|allowed|Ada
+props 冻结/改写结果 -> true|TypeError|Ada
 ```
 
 - 默认参数只对 `undefined` 生效；`null` 是显式值。
 - React 19 的 JSX 路径不再应用函数组件 `defaultProps`，也不告警；迁移到默认参数。
-- props 被冻结，子组件改写无效；`true|allowed|Ada` 表示「冻结 / 赋值没抛错 / 值仍是 Ada」。
+- props 被冻结，子组件改写无效；`true|TypeError|Ada` 表示「冻结 / 严格模式下赋值抛 TypeError / 值仍是 Ada」。原 CommonJS 非严格脚本会输出 `true|allowed|Ada`（静默失败），两者都说明值没改进去。
 
 ```text
 == 受控 vs 非受控 ==

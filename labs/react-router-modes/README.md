@@ -25,6 +25,7 @@ npm test
 ## 环境
 
 - Node.js 26.14.0
+- TypeScript 7.0.2（strict，`tsc --noEmit`；`modes-lab.ts`，Node 原生跑 `.ts`）
 - React / React DOM 19.3.1
 - React Router 8.5.4
 - jsdom 26.1.0
