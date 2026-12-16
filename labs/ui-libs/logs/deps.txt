@@ -5,3 +5,10 @@ mui             85                          32.39                       +82 / +2
 mantine         23                          22.68                       +20 / +14.74
 chakra         156                          37.60                       +153 / +29.66
 shadcn          41                          47.15                       +38 / +39.21
+
+# 各应用生产依赖里体积最大的 3 个包
+antd     antd 49.76MB, @ant-design/icons 10.55MB, react-dom 7.69MB
+mui      @mui/material 8.30MB, react-dom 7.69MB, @babel/types 2.63MB
+mantine  @mantine/core 10.46MB, react-dom 7.69MB, @mantine/hooks 1.38MB
+chakra   react-dom 7.69MB, @ark-ui/react 3.19MB, @chakra-ui/react 2.69MB
+shadcn   lucide-react 35.65MB, react-dom 7.69MB, tailwind-merge 1.06MB

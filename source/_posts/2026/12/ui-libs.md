@@ -138,15 +138,15 @@ shadcn          41                          47.15                       +38 / +3
 体积最大的三个包：
 
 ```
-antd     antd 49.8MB, icons 10.6MB, react-dom 7.7MB
-mui      material 8.3MB, react-dom 7.7MB, types 2.6MB
-mantine  core 10.5MB, react-dom 7.7MB, hooks 1.4MB
-chakra   （Ark UI 拆成大量小包，单包都不大；包数 156 个）
-shadcn   lucide-react 35.7MB, react-dom 7.7MB, tailwind-merge 1.1MB
+antd     antd 49.76MB, @ant-design/icons 10.55MB, react-dom 7.69MB
+mui      @mui/material 8.30MB, react-dom 7.69MB, @babel/types 2.63MB
+mantine  @mantine/core 10.46MB, react-dom 7.69MB, @mantine/hooks 1.38MB
+chakra   react-dom 7.69MB, @ark-ui/react 3.19MB, @chakra-ui/react 2.69MB
+shadcn   lucide-react 35.65MB, react-dom 7.69MB, tailwind-merge 1.06MB
 ```
 
 - **antd 的 49.8 MB + `@ant-design/icons` 10.6 MB** 是它依赖重的主因：`antd` 的 npm 包把 ESM/CJS/类型全打进去，icons 包包含全部图标文件。装进 `node_modules` 的体积大，不等于打进 bundle 的体积大（bundle 里只包含实际 import 的部分）。
-- **Chakra 的「+153 个包」**：v3 把组件拆到 `@ark-ui/react` 与大量 `@zag-js/*` 状态机小包里；安装包数量多，但总体积 +29.66 MB，反而比 antd 小。
+- **Chakra 的「+153 个包」**：v3 把组件拆到 `@ark-ui/react` 与大量 `@zag-js/*` 状态机小包里（最大的三个包是 react-dom 7.69 MB、@ark-ui/react 3.19 MB、@chakra-ui/react 2.69 MB）；安装包数量多，但总体积 +29.66 MB，反而比 antd 小。
 - **Mantine 最省**：+20 个包、+14.74 MB。
 - **shadcn 的 +39 MB 几乎全是 `lucide-react`**（35.7 MB 图标库）。shadcn 的 Dialog 里用了一个关闭图标 `XIcon`——就这一个 import 把整个图标包的安装体积带进来了（bundle 仍然只含用到的图标）。
 - **React 19 兼容**：五个库都不需要 `--legacy-peer-deps` 就能和 React 19.3.1 一起装；Mantine 9 直接要求 React 19.2+，MUI 支持 17/18/19，antd 与 Chakra 都是 `>=18`。

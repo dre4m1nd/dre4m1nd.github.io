@@ -38,3 +38,16 @@ for (const r of rows) {
   const dSize = r.app === 'baseline' ? 0 : r.size - base.size
   console.log(`${r.app.padEnd(10)}  ${String(r.count).padStart(6)}                       ${mb(r.size).padStart(8)}                       ${r.app === 'baseline' ? '-' : `+${dCount} / +${mb(dSize)}`}`)
 }
+
+// 各应用生产依赖闭包里体积最大的 3 个包
+console.log('\n# 各应用生产依赖里体积最大的 3 个包')
+for (const app of apps.slice(1)) {
+  const dir = path.join(root, 'apps', app)
+  const { paths } = prodClosure(dir)
+  const pkgs = paths.filter((p) => p !== path.join(dir, 'node_modules'))
+  const top = pkgs
+    .map((p) => ({ name: p.split('node_modules' + path.sep).pop(), size: dirSize(p) }))
+    .sort((a, b) => b.size - a.size)
+    .slice(0, 3)
+  console.log(app.padEnd(8), top.map((t) => `${t.name} ${mb(t.size)}MB`).join(', '))
+}
