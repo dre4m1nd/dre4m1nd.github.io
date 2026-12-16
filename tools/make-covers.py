@@ -224,6 +224,10 @@ COVERS = {
     'tanstack-query': dict(logo='tanstack', name='TanStack Query', color=INK,
                            tag='技术 · TypeScript', site='tanstack.com/query',
                            sub='缓存、失效、竞态与分页'),
+    'ui-libs': dict(logos=['antdesign', 'mui', 'mantine', 'chakraui', 'shadcnui'],
+                    name='React UI Libraries', color=INK,
+                    tag='技术 · UI 组件库', site='react.dev',
+                    sub='五套组件库：包体 / 依赖 / 无障碍实测'),
 }
 
 
