@@ -17,3 +17,4 @@ __pycache__/
 labs/**/out/
 labs/**/cp.txt
 labs/**/target/
+labs/**/dist/

@@ -1,0 +1,45 @@
+===== antd =====
+[Button] Enter 后 clicks=1，Space 后 clicks=2
+[Dialog] 打开后 role=dialog 存在=true，标签=确认删除
+[Dialog] 打开后 activeElement=div[role=dialog] "确认删除确定要删除这条记"，焦点在 dialog 内=true
+[Dialog] Esc 后已关闭=false，activeElement=button "打开弹窗"，焦点回到触发按钮=true
+[Dialog] Esc 后节点仍在 DOM，隐藏方式=display:none
+[Select] 触发元素=input[role=combobox] aria-haspopup=listbox aria-expanded=false
+[Select] 按 ArrowDown 后 listbox 存在=false
+[Select] 按 Enter 后 listbox 存在=true，选项数=2
+[Dialog] Tab 12 次焦点陷阱：第 4 次逃出到 body "保 存0打开弹窗北京确认"
+===== mui =====
+[Button] Enter 后 clicks=1，Space 后 clicks=2
+[Dialog] 打开后 role=dialog 存在=true，标签=确认删除
+[Dialog] 打开后 activeElement=div[role=dialog] "确认删除备注备注确定要删"，焦点在 dialog 内=true
+[Dialog] Esc 后已关闭=true，activeElement=button "打开弹窗"，焦点回到触发按钮=true
+[Select] 触发元素=div[role=combobox] "北京" aria-haspopup=listbox aria-expanded=false
+[Select] 按 ArrowDown 后 listbox 存在=true，选项数=2
+[Dialog] Tab 12 次焦点陷阱：未逃出，始终在 dialog 内
+===== mantine =====
+[Button] Enter 后 clicks=1，Space 后 clicks=2
+[Dialog] 打开后 role=dialog 存在=true，标签=确认删除
+[Dialog] 打开后 activeElement=button，焦点在 dialog 内=true
+[Dialog] Esc 后已关闭=true，activeElement=button "打开弹窗"，焦点回到触发按钮=true
+[Select] 触发元素=input[role=combobox] aria-haspopup=listbox aria-expanded=false
+[Select] 按 ArrowDown 后 listbox 存在=true，选项数=2
+[Dialog] Tab 12 次焦点陷阱：未逃出，始终在 dialog 内
+===== chakra =====
+[Button] Enter 后 clicks=1，Space 后 clicks=2
+[Dialog] 打开后 role=dialog 存在=true，标签=确认删除
+[Dialog] 打开后 activeElement=div[role=dialog] "确认删除确定要删除这条记"，焦点在 dialog 内=true
+[Dialog] Esc 后已关闭=true，activeElement=button "打开弹窗"，焦点回到触发按钮=true
+[Select] 触发元素=button[role=combobox] "北京" aria-haspopup=listbox aria-expanded=false
+[Select] 按 ArrowDown 后 listbox 存在=true，选项数=2
+[Dialog] Tab 12 次焦点陷阱：未逃出，始终在 dialog 内
+===== shadcn =====
+[Button] Enter 后 clicks=1，Space 后 clicks=2
+[Dialog] 打开后 role=dialog 存在=true，标签=确认删除
+[Dialog] 打开后 activeElement=input，焦点在 dialog 内=true
+[Dialog] Esc 后已关闭=true，activeElement=body "保存2打开弹窗北京"，焦点回到触发按钮=false
+[Select] 触发元素=button[role=combobox] "北京" aria-haspopup=null aria-expanded=false
+[Select] 按 ArrowDown 后 listbox 存在=true，选项数=2
+[Dialog] Tab 12 次焦点陷阱：未逃出，始终在 dialog 内
+
+# 补充：shadcn/ui 用 DialogTrigger 包住触发按钮时（Radix 的 Trigger 模式）
+[Dialog] Esc 后已关闭=true，activeElement=button#open，焦点回到触发按钮=true

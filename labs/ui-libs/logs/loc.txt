@@ -1,0 +1,6 @@
+库         App.jsx 有效行（不含 import/export）   src 总有效行（含自写组件）
+antd        31                                31
+mui         40                                40
+mantine     29                                29
+chakra      69                                69
+shadcn      42                               147

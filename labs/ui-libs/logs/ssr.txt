@@ -1,0 +1,6 @@
+库        HTML 字节数  <style> 标签  内联样式字节  dialog 内容进 HTML
+antd         2153        0          0     false
+mui         25075       26      21163     false
+mantine      4471        2        819     false
+chakra      71974       26      65865     true
+shadcn       2172        0          0     false

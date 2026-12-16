@@ -1,0 +1,19 @@
+{
+  "name": "ui-libs-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "React 入门 10：UI 组件库测评实验（Ant Design / MUI / Mantine / Chakra / shadcn）",
+  "scripts": {
+    "measure": "node scripts/measure.mjs",
+    "deps": "node scripts/deps.mjs",
+    "ssr": "node scripts/ssr.mjs",
+    "a11y": "node scripts/a11y.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.1.0",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/user-event": "^14.6.1"
+  }
+}
