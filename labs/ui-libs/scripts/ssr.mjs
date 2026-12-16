@@ -15,7 +15,7 @@ for (const app of apps) {
   const out = path.join(dir, 'out', 'ssr.cjs')
   const notes = []
   try {
-    execFileSync(esbuild, ['src/ssr.jsx', '--bundle', '--platform=node', '--format=cjs',
+    execFileSync(esbuild, ['src/ssr.tsx', '--bundle', '--platform=node', '--format=cjs',
       '--jsx=automatic', '--define:process.env.NODE_ENV=\"production\"', '--outfile=' + out, '--log-level=error'], { cwd: dir })
     delete require.cache[require.resolve(out)]
     const mod = require(out)

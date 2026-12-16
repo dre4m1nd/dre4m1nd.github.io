@@ -48,7 +48,7 @@ for (const app of apps) {
   const out = path.join(dir, 'out', 'a11y.cjs')
   console.log(`\n===== ${app} =====`)
   try {
-    execFileSync(esbuild, ['src/a11y.jsx', '--bundle', '--platform=node', '--format=cjs',
+    execFileSync(esbuild, ['src/a11y.tsx', '--bundle', '--platform=node', '--format=cjs',
       '--jsx=automatic', '--outfile=' + out, '--log-level=error', '--loader:.css=empty'], { cwd: dir })
     const dom = setupDom()
     const u = dom.window.document

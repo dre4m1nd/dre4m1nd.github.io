@@ -1,7 +1,7 @@
 ---
 title: React 入门 10：UI 组件库测评——Ant Design、MUI、Mantine、Chakra 与 shadcn/ui 实测
 date: 2026-12-16 21:26:10
-description: 同一组 5 个组件（Button / Input / Select / Table / Dialog）放进同一个 Vite 模板，实测五套 React UI 组件库：Ant Design 6.7.4、MUI 9.6.0、Mantine 9.9.1、Chakra UI 3.38.0、shadcn/ui（Radix + Tailwind v4）。合计 gzip 113.2~267.5 kB（React 底噪 65.9 kB）；生产依赖 +20~+153 个包、+14.7~+74.4 MB；SSR 内联样式 0~65.9 kB；jsdom 键盘测试五库都有 role=dialog、焦点移入、Esc 关闭、Button Enter/Space 激活，四库 Tab 12 次不出 Dialog，shadcn/Radix 需用 DialogTrigger 才能把焦点还给触发按钮；Select 四库 ArrowDown 可开、antd 要 Enter/Space。
+description: 同一组 5 个组件（Button / Input / Select / Table / Dialog）放进同一个 Vite 模板，用 TypeScript strict（tsc 7.0.2 全过）实现，实测五套 React UI 组件库：Ant Design 6.7.4、MUI 9.6.0、Mantine 9.9.1、Chakra UI 3.38.0、shadcn/ui（Radix + Tailwind v4）。合计 gzip 111.2~267.5 kB（React 底噪 65.9 kB）；生产依赖 +20~+153 个包、+14.7~+74.4 MB；SSR 内联样式 0~65.9 kB；jsdom 键盘测试五库都有 role=dialog、焦点移入、Esc 关闭、Button Enter/Space 激活，四库 Tab 12 次不出 Dialog，shadcn/Radix 需用 DialogTrigger 才能把焦点还给触发按钮；Select 四库 ArrowDown 可开、antd 要 Enter/Space。
 categories:
   - 技术
 tags:
@@ -14,9 +14,9 @@ cover: /img/2026/12/ui-libs.jpg
 
 > 这是「React 入门」专栏的第 10 篇，上一篇是 [TanStack Query：缓存、失效、竞态与分页](/2026/12/tanstack-query/)。
 >
-> 这篇把五套主流 React UI 方案放进同一个 Vite 模板、用同一组五个组件（Button、Input、Select、Table、Dialog）逐一实测：**Ant Design 6.7.4、MUI 9.6.0、Mantine 9.9.1、Chakra UI 3.38.0、shadcn/ui（Radix + Tailwind v4）**。不比较「谁好看」——口味无法复现；只量可复现的东西：同一个页面被打包后多大、装了多少个依赖包、服务端 `renderToString` 吐出什么、用键盘操作时焦点在哪。
+> 这篇把五套主流 React UI 方案放进同一个 Vite 模板、用同一组五个组件（Button、Input、Select、Table、Dialog）、**一律 TypeScript strict**（`tsc --noEmit` 六个工程全过）逐一实测：**Ant Design 6.7.4、MUI 9.6.0、Mantine 9.9.1、Chakra UI 3.38.0、shadcn/ui（Radix + Tailwind v4）**。不比较「谁好看」——口味无法复现；只量可复现的东西：同一个页面被打包后多大、装了多少个依赖包、服务端 `renderToString` 吐出什么、用键盘操作时焦点在哪，以及写这五个组件各要多少行 TSX。
 >
-> 前列结论：合计 gzip 最小的是 **shadcn 113.2 kB**、最大的是 **antd 267.5 kB**（React 自身底噪 65.9 kB）；依赖最轻的是 **Mantine（+20 包 / +14.74 MB）**，最重的是 **antd（+70 包 / +74.40 MB）**，包数最多的是 **Chakra（+153 个包）**；SSR 时 Emotion 系（MUI / Chakra）在 HTML 里内联了 **21.2 kB / 65.9 kB 的 `<style>`**，antd 与 shadcn 是 0。
+> 前列结论：合计 gzip 最小的是 **shadcn 111.2 kB**、最大的是 **antd 267.5 kB**（React 自身底噪 65.9 kB）；依赖最轻的是 **Mantine（+20 包 / +14.74 MB）**，最重的是 **antd（+70 包 / +74.40 MB）**，包数最多的是 **Chakra（+153 个包）**；SSR 时 Emotion 系（MUI / Chakra）在 HTML 里内联了 **21.2 kB / 65.9 kB 的 `<style>`**，antd 与 shadcn 是 0。
 
 ## 1. 结论先行
 
@@ -24,12 +24,12 @@ cover: /img/2026/12/ui-libs.jpg
 | --- | --- | --- | --- | --- | --- |
 | 样式机制 | CSS-in-JS 运行时（@ant-design/cssinjs） | Emotion CSS-in-JS | CSS 变量 + 预生成 CSS | Emotion CSS-in-JS（Ark UI） | Tailwind 编译期 + 源码复制 |
 | JS gzip | **267.5 kB** | 131.4 kB | 121.1 kB | 168.4 kB | **107.9 kB** |
-| CSS gzip | 0（运行时注入） | 0（运行时注入） | 38.5 kB | 0（运行时注入） | **5.3 kB** |
-| 合计 gzip | **267.5 kB** | 131.4 kB | 159.6 kB | 168.4 kB | **113.2 kB** |
+| CSS gzip | 0（运行时注入） | 0（运行时注入） | 38.5 kB | 0（运行时注入） | **3.3 kB** |
+| 合计 gzip | **267.5 kB** | 131.4 kB | 159.6 kB | 168.4 kB | **111.2 kB** |
 | 生产依赖包数（相对基线） | +70 | +82 | **+20** | +153 | +38 |
 | 依赖体积（相对基线） | **+74.40 MB** | +24.44 MB | **+14.74 MB** | +29.66 MB | +39.21 MB |
 | SSR 内联 `<style>` | 0 个 / 0 B | 26 个 / 21,163 B | 2 个 / 819 B | 26 个 / 65,865 B | 0 个 / 0 B |
-| 写法有效行数（不含 import） | 31 | 40 | **29** | **69** | 42（自写组件共 147） |
+| 写法有效行数（不含 import） | 38 | 46 | **33** | **77** | 46（自写组件共 151） |
 | Dialog 键盘 | role/Esc/焦点移入 ✓，焦点还原 ✓ | 全 ✓ | 全 ✓ | 全 ✓ | 全 ✓，但焦点还原依赖 `DialogTrigger` |
 | Select 键盘展开 | 需 Enter/Space | ArrowDown ✓ | ArrowDown ✓ | ArrowDown ✓ | ArrowDown ✓ |
 
@@ -72,20 +72,22 @@ Select 的键盘约定是 ARIA combobox 模式：触发器带 `role="combobox"` 
 cd labs/ui-libs/apps/antd && npm install && npm run build
 # 根目录统一统计
 cd labs/ui-libs && npm install
+npm run typecheck # 五个应用 + baseline 的 strict tsc --noEmit
 npm run measure   # 包体（zlib gzip）
 npm run deps      # 生产依赖闭包
 npm run ssr       # renderToString
 npm run a11y      # jsdom 键盘测试
 ```
 
-- **同一组组件、同一个模板**：五个应用都是 Vite 8.4.3 + React 19.3.1，每个 `App.jsx` 渲染 Button、Input、Select、Table（3 行 2 列）、Dialog（默认打开）。
+- **同一组组件、同一个模板**：五个应用都是 Vite 8.4.3 + React 19.3.1 + TypeScript 7.0.2（strict），每个 `App.tsx` 渲染 Button、Input、Select、Table（3 行 2 列）、Dialog（默认打开）。
+- **语言口径**：源码、主题定制（`src/theme.tsx`）和文中示例一律 TypeScript，`typescript@7.0.2` 的 `tsc --noEmit` 在六个工程（五个库 + baseline）的 `src` 全部通过；类型来自各库自己的 `.d.ts`。TS 也直接挡过配置错误：Mantine 主题字段是 `defaultRadius` 而不是 `radius`，`ChakraProvider` 的 `value: SystemContext` 是必填（不传 tsc 即报错，不等到运行时才抛 `_config` 异常）。
 - **另有 baseline**：一个只渲染 `<div>baseline</div>` 的 Vite 应用，量 React + ReactDOM 的底噪（JS 65.9 kB gzip）。
 - **包体口径**：`vite build` 产物里所有 JS/CSS 文件原始大小 + `zlib.gzipSync` 压缩后大小。CSS-in-JS 库的构建产物里没有 CSS 文件是正常现象——样式在运行时注入，它的成本在 JS 和 SSR HTML 里。
 - **依赖口径**：`npm ls --all --omit=dev --parseable` 的包路径数（去掉根目录），体积是该闭包里各包目录的字节和；基线是只装 react + react-dom 的 3 个包 / 7.94 MB。
 - **SSR 口径**：`react-dom/server` 的 `renderToString`，`NODE_ENV=production`，统计 HTML 字节数、`<style>` 标签数与内联 CSS 字节数。
 - **无障碍口径**：jsdom 26.1.0 + `@testing-library/user-event` 14.6.1（模拟真实按键事件与 Tab 焦点移动）。结论受 jsdom 限制的地方会单独标明。
 
-版本：React 19.3.1、Vite 8.4.3、Node 26.14.0；Ant Design 6.7.4、@mui/material 9.6.0（Emotion 11.14.x）、@mantine/core 9.9.1、@chakra-ui/react 3.38.0、Radix Dialog 1.3.4 / Select 2.4.4、Tailwind 4.3.5、lucide-react 1.93.0。
+版本：TypeScript 7.0.2、React 19.3.1、Vite 8.4.3、Node 26.14.0；Ant Design 6.7.4、@mui/material 9.6.0（Emotion 11.14.x）、@mantine/core 9.9.1、@chakra-ui/react 3.38.0、Radix Dialog 1.3.4 / Select 2.4.4、Tailwind 4.3.5、lucide-react 1.93.0。
 
 **关于 shadcn/ui 的说明**：它不是 npm 上的组件库，CLI（4.24.1）负责把你的组件源码写进仓库。这次实测时 `ui.shadcn.com` 的 registry 请求超时（ETIMEDOUT），所以 `apps/shadcn/src/components/ui/*` 是按 shadcn 公开结构用 Radix + Tailwind v4 **手写的等价实现**（Button / Input / Table / Dialog / Select 五个文件）：对比的是「源码复制 + 原子类」这种模式，不是 CLI 产物。文中 shadcn 的包体数字包含这五个组件文件。
 
@@ -108,7 +110,7 @@ antd         850.6      267.5         0.0         0.0         267.5         1
 mui          424.3      131.4         0.0         0.0         131.4         1
 mantine      396.1      121.1       261.6        38.5         159.6         2
 chakra       598.4      168.4         0.0         0.0         168.4         1
-shadcn       341.7      107.9        28.1         5.3         113.2         2
+shadcn       341.7      107.9        12.5         3.3         111.2         2
 ```
 
 几点读数：
@@ -117,7 +119,7 @@ shadcn       341.7      107.9        28.1         5.3         113.2         2
 - **antd 最大**：850.6 kB 原始 JS 里有完整的 CSS-in-JS 运行时、Table/Select/Modal 逻辑、dayjs 以及组件样式代码；它不产出 CSS 文件，全部在 JS 里。
 - **MUI 与 Chakra 的 CSS 也是 0**：CSS-in-JS 运行时注入。Chakra 这次的大小（598.4 kB / 168.4 gzip）包含 `defaultSystem`——v3 的 `ChakraProvider` 必须传 `value={defaultSystem}`，整套 design tokens 和 recipes 进了包。
 - **Mantine 的 CSS 262 kB 是「全量 styles.css」**：官方文档的默认引入 `import '@mantine/core/styles.css'` 会把所有组件样式一起打进来；换来的是 38.5 kB gzip 的 CSS 文件，而不是 JS 里漂浮的样式代码。
-- **shadcn 最小**：Tailwind 只生成用到的类（28.1 kB / 5.3 gzip），JS 只含 Radix Dialog/Select 与 lucide 的两个图标。
+- **shadcn 最小**：Tailwind 只生成用到的类（12.5 kB / 3.3 gzip），JS 只含 Radix Dialog/Select 与 lucide 的两个图标。注意 CSS 体积依赖扫描范围：Tailwind v4 自动扫描项目里未被 `.gitignore` 忽略的文件；`dist/` 若没被忽略，上一次构建产物会被再扫一遍把 CSS「吹大」（这次实测到过 28.1 kB / 5.3 gzip，`.gitignore` 加回 `dist/` 后回到 12.5 kB / 3.3 gzip）。
 
 > 口径提醒：这是「一个页面同时渲染五个组件」的单次构建结果。真实项目里路由级代码分割、按需加载会让每个库的数字都下降；表格用于横向对比，不是「首屏一定加载这么多」。
 
@@ -151,22 +153,30 @@ shadcn   lucide-react 35.7MB, react-dom 7.7MB, tailwind-merge 1.1MB
 
 ## 7. 写法对比
 
-同一组五个组件，各库的 `App.jsx` 有效行数（去掉 import/export/空行）：
+同一组五个组件，各库的 `App.tsx` 有效行数（去掉 import/export/空行，含 TS 类型声明）：
 
 ```
-库        App.jsx 有效行   src 总有效行（含自写组件）
-antd        31              31
-mui         40              40
-mantine     29              29
-chakra      69              69
-shadcn      42             147
+库        App.tsx 有效行   src 总有效行（含自写组件）
+antd        38              38
+mui         46              46
+mantine     33              33
+chakra      77              77
+shadcn      46             151
 ```
 
-- **Mantine 最短（29 行）**：`Select` 用 `data={['北京','上海']}`，`Modal` 用 `opened`/`onClose`，`Table` 用 `Table.Thead/Tr/Th`；`MantineProvider` 在入口包一层即可。
-- **Chakra 最长（69 行）**：v3 的组合式 API 把「触发器 / 内容 / 指示器 / 隐藏原生 select」全部展开，`Select` 还要先 `createListCollection`：
+- **Mantine 最短（33 行）**：`Select` 用 `data={['北京','上海']}`，`Modal` 用 `opened`/`onClose`，`Table` 用 `Table.Thead/Tr/Th`；`MantineProvider` 在入口包一层即可；`Select` 的 `onChange` 接收 `string | null`，`useState<string | null>` 就能对齐。
+- **Chakra 最长（77 行）**：v3 的组合式 API 把「触发器 / 内容 / 指示器 / 隐藏原生 select」全部展开，`Select` 还要先 `createListCollection`：
 
-```jsx
-<Select.Root collection={cities} value={[city]} onValueChange={(e) => setCity(e.value[0])}>
+```tsx
+const cities = createListCollection({
+  items: [
+    { label: '北京', value: '北京' },
+    { label: '上海', value: '上海' },
+    { label: '广州', value: '广州' },
+  ],
+})
+// ...
+<Select.Root collection={cities} value={city ? [city] : []} onValueChange={(e) => setCity(e.value[0] ?? null)}>
   <Select.HiddenSelect />
   <Select.Control>
     <Select.Trigger><Select.ValueText placeholder="城市" /></Select.Trigger>
@@ -182,9 +192,9 @@ shadcn      42             147
 </Select.Root>
 ```
 
-- **shadcn 的 App.jsx 42 行，但还有 105 行组件源码**（`components/ui/button`, `input`, `table`, `dialog`, `select` 和 `lib/utils` 的 `cn`）——这些源码属于你的仓库，改样式就是改这些文件；表格里 147 行是「一次性总成本」，换来的是完全可控。
-- **antd 31 行**：`Modal`、`Table` 的 `columns/dataSource`、`Select` 的 `options` 都是数据驱动，写起来短。**MUI 40 行**：`TextField`、`MenuItem` 列表、`TableHead/TableBody` 等显式组件名。
-- **Provider**：antd 的 `ConfigProvider` 可选；MUI 的 `ThemeProvider` 可选；Mantine 的 `MantineProvider`、Chakra 的 `ChakraProvider value={defaultSystem}` 需要（Chakra 不传 `value` 会在渲染时抛 `Cannot read properties of undefined (reading '_config')`）；shadcn 无 Provider。
+- **shadcn 的 App.tsx 46 行，但还有 105 行组件源码**（`components/ui/button.tsx`, `input.tsx`, `table.tsx`, `dialog.tsx`, `select.tsx` 和 `lib/utils.ts` 的 `cn`）——这些源码属于你的仓库，改样式就是改这些文件；表格里 151 行是「一次性总成本」，换来的是完全可控。
+- **antd 38 行**：`Modal`、`Table` 的 `columns/dataSource`、`Select` 的 `options` 都是数据驱动，写起来短；`columns` 用 `TableProps<Row>['columns']` 标注。**MUI 46 行**：`TextField`、`MenuItem` 列表、`TableHead/TableBody` 等显式组件名，`Select` 的 `onChange` 事件类型是 `SelectChangeEvent`。
+- **Provider**：antd 的 `ConfigProvider` 可选；MUI 的 `ThemeProvider` 可选；Mantine 的 `MantineProvider`、Chakra 的 `ChakraProvider value={defaultSystem}` 需要（Chakra 不传 `value` 在 TypeScript 里就是编译错误，类型要求 `value: SystemContext`）；shadcn 无 Provider。
 
 ## 8. 无障碍键盘实测
 
@@ -213,24 +223,28 @@ shadcn   ✓ (1→2)              ✓ 确认删除          ✓          ✓    
 
 ## 9. 主题定制
 
-改主色（primary）和圆角，五个库的入口：
+改主色（primary）和圆角，五个库的入口（前四段都在 lab 的 `src/theme.tsx` 里，过了 strict 类型检查）：
 
-```jsx
-// antd：ConfigProvider 的 theme token
-<ConfigProvider theme={{ token: { colorPrimary: '#2f6feb', borderRadius: 8 } }}>…</ConfigProvider>
+```tsx
+// antd/src/theme.tsx
+<ConfigProvider theme={{ token: { colorPrimary: '#2f6feb', borderRadius: 8 } }}>{children}</ConfigProvider>
 
-// MUI：createTheme
+// mui/src/theme.tsx
 const theme = createTheme({ palette: { primary: { main: '#2f6feb' } }, shape: { borderRadius: 8 } })
-<ThemeProvider theme={theme}>…</ThemeProvider>
+<ThemeProvider theme={theme}>{children}</ThemeProvider>
 
-// Mantine：MantineProvider 的 theme
-<MantineProvider theme={{ primaryColor: 'blue', radius: 'md' }}>…</MantineProvider>
+// mantine/src/theme.tsx（注意是 defaultRadius，写 radius 会被 TS 拒绝）
+<MantineProvider theme={{ primaryColor: 'blue', defaultRadius: 'md' }}>{children}</MantineProvider>
 
-// Chakra v3：createSystem + 自定义 token，传给 ChakraProvider
-const system = createSystem(defaultConfig, { theme: { tokens: { colors: { primary: { value: '#2f6feb' } } } } })
-<ChakraProvider value={system}>…</ChakraProvider>
+// chakra/src/theme.tsx
+const system = createSystem(defaultConfig, {
+  theme: { tokens: { colors: { primary: { value: '#2f6feb' } } } },
+})
+<ChakraProvider value={system}>{children}</ChakraProvider>
+```
 
-// shadcn：改 CSS 变量（在 index.css 的 :root 里）
+```css
+/* shadcn：index.css 的 :root */
 :root { --primary: oklch(0.55 0.2 260); --radius: 0.5rem; }
 ```
 
@@ -255,7 +269,7 @@ shadcn       2172        0          0     false
 - **Chakra 的 HTML 71.9 kB、dialog 内容进 HTML**：`Dialog.Root open` 时 Ark UI 在 SSR 阶段直接把内容渲染进 HTML（还带上 65.9 kB 样式），加上 `defaultSystem` 的 tokens。antd / MUI / Mantine / shadcn 的 Dialog 都走 Portal，SSR 阶段不输出内容（`dialog 内容进 HTML = false`）。
 - **antd 是 0 个 `<style>`**：它的 CSS-in-JS 用 `useInsertionEffect` 在客户端插入样式，SSR HTML 只有 class 名。服务端直出的页面在 JS 到达前没有样式；antd 的 SSR 方案需要额外的样式抽取（`createCache` + `extractStyle` 一类）。
 - **Mantine 的 2 个 `<style>` / 819 B** 是它自己的全局样式（`data-mantine-styles`），真正的组件 CSS 在独立文件 `styles.css` 里（262 kB / 38.5 gzip），SSR 页面要自己 `<link>`。
-- **shadcn 0 个内联样式**：CSS 在构建产物 `index-*.css`（28.1 kB）里，SSR 只要把这份 CSS 链接进 HTML。
+- **shadcn 0 个内联样式**：CSS 在构建产物 `index-*.css`（12.5 kB raw / 3.3 kB gzip）里，SSR 只要把这份 CSS 链接进 HTML。
 - **五库都能直接 `renderToString` 不报错**；antd 会打一条 Portal 警告（「Portal only work in client side」），内容不输出。
 
 ## 11. 什么时候选哪个
@@ -263,10 +277,10 @@ shadcn       2172        0          0     false
 | 场景 | 推荐 | 理由（用这次的数据） |
 | --- | --- | --- |
 | 国内后台管理、表格/表单密集、要快 | **Ant Design** | 组件覆盖最全；代价是包体 267.5 kB gzip、依赖 +74 MB，内网后台不敏感 |
-| 品牌站 / 营销页 / 高度定制视觉 | **shadcn/ui + Tailwind** | 合计 113.2 kB gzip、CSS 只 5.3 kB；组件源码在自己手里，改样式不用和库 API 搏斗 |
+| 品牌站 / 营销页 / 高度定制视觉 | **shadcn/ui + Tailwind** | 合计 111.2 kB gzip、CSS 只 3.3 kB；组件源码在自己手里，改样式不用和库 API 搏斗 |
 | 想要 Material 风格、团队熟悉 Google 生态 | **MUI** | 131.4 kB gzip，组件质量稳定，Emotion 主题体系成熟 |
-| 既要开箱即用又要轻 | **Mantine** | 依赖最轻（+20 包 / +14.7 MB）、写法最短（29 行），React 19 原生 |
-| 想用无头组件自己搭设计系统 | **Chakra v3（Ark UI）** 或 **Radix 系** | Chakra 提供完整 token/recipes，但 API 组合展开多（69 行）、SSR 内联样式大（65.9 kB）；Radix 更轻但要自己写样式（这次 shadcn 是证明） |
+| 既要开箱即用又要轻 | **Mantine** | 依赖最轻（+20 包 / +14.7 MB）、写法最短（33 行），React 19 原生 |
+| 想用无头组件自己搭设计系统 | **Chakra v3（Ark UI）** 或 **Radix 系** | Chakra 提供完整 token/recipes，但 API 组合展开多（77 行）、SSR 内联样式大（65.9 kB）；Radix 更轻但要自己写样式（这次 shadcn 是证明） |
 | 快速原型 / 内部工具 | **antd 或 Mantine** | 写法最省，不用自己拼 Select/Dialog 的键盘与焦点逻辑 |
 
 一个务实的组合判断：**「无头底层 + 自己的设计系统」选 Radix（shadcn 模式）；「完整设计体系 + 低维护成本」选 antd / MUI / Mantine；Chakra 适合喜欢组合式 API 与 Ark UI 的团队**。
@@ -281,8 +295,10 @@ shadcn       2172        0          0     false
 6. **antd Select 的键盘习惯不同**：Enter/Space 展开，ArrowDown 不展开；写键盘自动化测试时别按通用 combobox 预期写。
 7. **jsdom 测无障碍有边界**：antd 的焦点锁依赖布局，jsdom 结果不可下结论；真实浏览器里再测一遍焦点陷阱与关闭动画。
 8. **五库的默认无障碍都在线**：role=dialog + 可访问名称、焦点移入、Esc 关闭、Button Enter/Space 全部通过——不必为了无障碍专门换库，但连「焦点还原」这种细节要看用法。
+9. **以 TypeScript 为准能提前挡掉一部分错误**：`ChakraProvider` 不传 `value`、Mantine 主题写成 `radius`（应为 `defaultRadius`）在 tsc 阶段就报错，不用等到运行时；但类型管不到行为细节（如 Radix 焦点还原依赖 `DialogTrigger`、antd Select 的键盘约定），这些还得实测。
+10. **Tailwind 的 CSS 大小要看扫描范围**：v4 自动扫描未忽略的文件，`dist/` 不入 `.gitignore` 会把上次产物再扫一遍，这次实测 CSS 从 12.5 kB 涨到 28.1 kB。
 
-**数字总结**：五套同组五组件合计 gzip：shadcn 113.2 / MUI 131.4 / Mantine 159.6 / Chakra 168.4 / antd 267.5 kB（React 底噪 65.9 kB）；生产依赖增量：Mantine +20 包/+14.74 MB、shadcn +38/+39.21、antd +70/+74.40、MUI +82/+24.44、Chakra +153/+29.66；SSR 内联样式：antd 0、shadcn 0、Mantine 819 B、MUI 21,163 B、Chakra 65,865 B。
+**数字总结**：五套同组五组件（TypeScript strict）合计 gzip：shadcn 111.2 / MUI 131.4 / Mantine 159.6 / Chakra 168.4 / antd 267.5 kB（React 底噪 65.9 kB）；写法有效行数：Mantine 33 / antd 38 / MUI 46 / shadcn 46（另 105 行组件源码）/ Chakra 77；生产依赖增量：Mantine +20 包/+14.74 MB、shadcn +38/+39.21、antd +70/+74.40、MUI +82/+24.44、Chakra +153/+29.66；SSR 内联样式：antd 0、shadcn 0、Mantine 819 B、MUI 21,163 B、Chakra 65,865 B。
 
 ## 13. 参考
 

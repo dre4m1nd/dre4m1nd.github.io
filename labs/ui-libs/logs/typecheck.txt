@@ -1,0 +1,6 @@
+baseline strict tsc --noEmit OK
+antd     strict tsc --noEmit OK
+mui      strict tsc --noEmit OK
+mantine  strict tsc --noEmit OK
+chakra   strict tsc --noEmit OK
+shadcn   strict tsc --noEmit OK
