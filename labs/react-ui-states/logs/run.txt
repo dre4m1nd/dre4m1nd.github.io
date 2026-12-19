@@ -1,0 +1,29 @@
+
+> react-ui-states-lab@1.0.0 test
+> node ui-states-lab.ts
+
+== 四态条件渲染 ==
+loading: "加载中…", 有列表=false
+error: "加载失败：网络超时", 有重试按钮=true
+empty: "暂无数据"
+success: "AB"
+布尔写法（loading + 空数组）同时出现的提示: 2 条 -> wrong-loading, wrong-empty-2
+
+== Error Boundary：渲染错误与重试 ==
+fallback 可见=true, 文案="页面出错了：渲染炸了重试"
+componentDidCatch 调用: 1 次（渲染炸了 / at Boom (file:///home/dre4m1nd/.paseo/worktrees/2hm3nnwg/jazzy-horse/labs/react-ui-states/ui-states-lab.ts:117:9)）
+点击重试后: "已恢复正常", fallback 消失=true
+期间 console.error: 1 条（React 开发模式会打印错误堆栈）
+
+== 事件处理里的错误 ==
+Error Boundary fallback 出现=false（应为 false）
+捕获到的错误: window error=1, console.error=1
+
+== Suspense + React.lazy：加载成功 ==
+挂载瞬间: fallback=true, 内容=false
+70ms 后: fallback=false, 内容="懒加载面板已就绪"
+
+== Suspense + React.lazy：加载失败 ==
+挂载瞬间 fallback=true
+60ms 后由 ErrorBoundary 接住: "页面出错了：chunk 下载失败"
+期间 console.error: 1 条

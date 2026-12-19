@@ -1,0 +1,23 @@
+{
+  "name": "react-refs-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 入门 12：useRef 的日常用途——聚焦、滚动、定时器与上一次值",
+  "type": "module",
+  "scripts": {
+    "test": "node refs-lab.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

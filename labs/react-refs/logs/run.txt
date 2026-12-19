@@ -1,0 +1,26 @@
+
+> react-refs-lab@1.0.0 test
+> node refs-lab.ts
+
+== 用途一：聚焦输入框 ==
+挂载后自动聚焦: true（useEffect 里 inputRef.current.focus()）
+手动失焦后: false，点击按钮后: true
+组件渲染次数: 1 -> 1（聚焦不触发重渲染）
+
+== 用途二：滚动到底部 ==
+消息条数: 3, 组件渲染次数: 3
+scrollIntoView 调用: 挂载后 1 次，加两条后共 3 次
+最后一次参数: {"behavior":"smooth","block":"end"}
+
+== 用途三：存定时器 ==
+useRef 版渲染次数: 初始 1 -> 点击后 1 -> 定时到期 2
+useRef 版到期回调触发: 1 次，状态=done
+useState 版渲染次数: 初始 1 -> 点击后 2 -> 定时到期 3
+useState 版状态=done
+清理验证：卸载后等待 80ms，到期回调触发 0 次（应为 0）
+
+== 扩展：存上一次的值 ==
+初始: (空) -> A；改一次: A -> B；再改一次: B -> C；渲染 3 次
+
+== 坑：useRef 初始化表达式每次渲染都执行 ==
+useRef(++initCalls)：渲染 3 次，初始化表达式执行 3 次，ref=1
